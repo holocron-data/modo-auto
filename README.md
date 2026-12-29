@@ -1,6 +1,6 @@
 # Modo auto
 
-Una tablet Samsung vieja como tablero de un Chevrolet Corsa Classic, sin tocar el auto. Es la pantalla de inicio de la tablet: abre Waze, Maps y Spotify con botones grandes, y encima de cualquier app muestra la velocidad, el límite de la calle y una alerta por si el que maneja se duerme.
+Una tablet Samsung vieja como tablero de un Chevrolet Corsa Classic, sin tocar el auto. Es la pantalla de inicio de la tablet: una barra fija a la izquierda muestra la velocidad, el límite de la calle y los datos del viaje, y Waze, Maps o Spotify ocupan el resto. Además avisa si el que maneja se duerme.
 
 | | |
 |---|---|
@@ -14,19 +14,17 @@ Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi)
 
 ## Qué hace
 
-- **Enchufás la tablet:** se prende y pregunta **¿Quién maneja?** a pantalla completa, mientras Waze se carga atrás. Al contestar empieza a contar el viaje y aparece el inicio: hora, clima, localidad y botones grandes de Waze, Maps y Spotify.
-- **¿A dónde vamos?:** decís el destino y se abre en Waze. **Casa** usa la dirección guardada en Waze; el botón de al lado va directo a tu destino frecuente.
-- **Sobre las otras apps:** el velocímetro redondo y la cápsula con hora, clima, localidad, tiempo de viaje, internet y batería. Tocarlos vuelve al inicio; arrastrándolos se mueven, y cada app recuerda su propio lugar: pueden ir en un lado en Waze y en otro en Spotify. Tres toques seguidos sobre uno proponen cerrarlo; con algo cerrado, tres toques en cualquier lado proponen mostrarlo. Al pasar por el inicio vuelven los dos. Con una ruta en marcha tapan parte del cartel de giros y del aviso de GPS de Waze.
+- **Enchufás la tablet:** se prende y pregunta **¿Quién maneja?** a pantalla completa. Al contestar empieza a contar el viaje y se abre Waze.
+- **La barra de la izquierda queda siempre a la vista:** hora, clima, localidad, tiempo de viaje y velocímetro; abajo, los botones de Waze, Maps, Spotify y **Estacioné**. La app elegida ocupa el resto de la pantalla y su botón queda marcado. Las otras siguen andando atrás.
+- **Avisos, al pie de la barra:** la carita de la alerta de sueño, el parlante (rojo y tachado si no está conectado), internet y la batería (en ámbar si faltan) y los ajustes. Tocar cada uno abre lo suyo al lado de la barra.
 - **Límite de velocidad:** el número chico dentro del velocímetro. Si lo pasás, se pone rojo. Sale de OpenStreetMap, está guardado en la app (La Plata a San Pedro) y no necesita internet. Es orientativo: manda el cartel. Donde no hay dato, no aparece.
-- **Estacioné** (en el inicio, o el botón redondo de la cápsula, que pregunta antes): guarda el lugar y crea un evento en el Calendario de Google: con aviso si maneja el primero, con invitación si maneja el segundo. Después pausa la música, cierra Waze, Maps y Spotify y bloquea la tablet. También pregunta **¿Estás estacionando?** una vez por viaje, después de haber andado, a los 3 minutos quieto o al apagar el auto.
+- **Estacioné** (pregunta antes): guarda el lugar y crea un evento en el Calendario de Google: con aviso si maneja el primero, con invitación si maneja el segundo. Después pausa la música, cierra Waze, Maps y Spotify y bloquea la tablet. También pregunta **¿Estás estacionando?** una vez por viaje, después de haber andado, a los 3 minutos quieto o al apagar el auto.
 - **Pantalla:** en viaje no se apaga sola. Si apretás bloquear, pregunta **¿Estás estacionando?** y espera la respuesta: con «Sí» manda el lugar; con «Sí» o «No» cierra todo y bloquea. Si apretás bloquear otra vez sin contestar, se apaga y no cierra nada.
 - **Desbloquear:** el inicio se ve también con la tablet bloqueada, y ahí los gestos no andan. Después de elegir quién maneja pide el PIN; si se lo salteó, está el botón del candado.
-- **Actualizar:** aparece arriba cuando Waze, Maps o Spotify llevan un mes sin cambios.
-- **Desenchufás:** espera 10 segundos (al dar arranque el encendedor se corta un instante), pausa la música y vuelve al inicio, así la pantalla se apaga sola.
-- **Arriba:** el ícono del parlante se ve gris si está conectado, y rojo y tachado si no. Internet y la carga avisan en ámbar si faltan. Tocar cada aviso abre su ajuste.
-- **Wifi:** abre la lista de redes sin salir del inicio, para engancharse a los datos del celular.
-- **Ajustes (ícono de arriba a la derecha):** dice el modelo, si la tablet tiene GPS y qué falta.
-- Usa colores oscuros o claros según el modo de la tablet (`adb shell cmd uimode night yes` la deja siempre oscura).
+- **Desenchufás:** espera 10 segundos (al dar arranque el encendedor se corta un instante), pausa la música y al minuto bloquea la tablet.
+- **Claro u oscuro:** Modo auto sigue el modo de la tablet y arranca con el que esté puesto. Samsung no deja que una app lo cambie, así que en la barra, ajustes → **Pasar a claro** (o a oscuro) abre la pantalla donde se elige. Para que las apps lo sigan: en Waze, Ajustes → Visualización del mapa → Modo oscuro → **Mismos ajustes que en el teléfono**; en Maps, Configuración → App y visualización → Tema → **Usar el mismo tema que el dispositivo**. Spotify es siempre oscuro.
+- **Actualizar:** aparece cuando Waze, Maps o Spotify llevan un mes sin cambios. También está en los ajustes de la barra.
+- **Si la tablet no permite ventanas, o una app se abre a pantalla completa:** el velocímetro y una cápsula con los datos flotan encima. Un toque vuelve al inicio; arrastrándolos se mueven, y cada app recuerda su propio lugar. Tres toques seguidos sobre uno proponen cerrarlo; con algo cerrado, tres toques en cualquier lado proponen mostrarlo.
 
 El parlante se reconecta solo al prenderlo: Android no deja que una app común lo fuerce.
 
@@ -43,7 +41,7 @@ En una Mac con Apple Silicon:
     ./bajar-herramientas.sh   # una sola vez, ~390 MB, no instala nada en la Mac
     ./compilar.sh             # sale modo-auto.apk
 
-La primera vez se crea `res/values/personal.xml` a partir de `personal.ejemplo.xml`: poné ahí los nombres, el mail y el destino frecuente. No se sube al repo. Requiere Android 9 o más nuevo, de 64 bits.
+La primera vez se crea `res/values/personal.xml` a partir de `personal.ejemplo.xml`: poné ahí los nombres y el mail. No se sube al repo. Requiere Android 9 o más nuevo, de 64 bits.
 
 ## Instalar
 
@@ -51,7 +49,7 @@ La primera vez se crea `res/values/personal.xml` a partir de `personal.ejemplo.x
 2. Abrí Modo auto → ícono de ajustes → **Permitir que se abra sola**.
 3. Aceptá los permisos de ubicación, de calendario y de administrador del dispositivo (solo sirve para bloquear la pantalla; para desinstalar la app hay que sacarlo antes) y, en Ajustes → Aplicaciones → Modo auto → Permisos, elegí «Permitir siempre».
 4. Ajustes → Notificaciones → Acceso a notificaciones → Modo auto. Es solo para tocar «Apagar» en el aviso de Waze: con una ruta en marcha no se cierra de otra forma.
-5. Ajustes → Aplicaciones → Acceso especial → Acceso a datos de uso → Modo auto. Es solo para saber qué app está adelante y poner el velocímetro y la cápsula en el lugar de esa app; no guarda ni manda nada. Sin este permiso anda igual, con un solo lugar para todas. Por cable: `adb shell appops set ar.corsa.modoauto GET_USAGE_STATS allow`.
+5. Ajustes → Aplicaciones → Acceso especial → Acceso a datos de uso → Modo auto. Es solo para saber qué app está adelante cuando se abre a pantalla completa y poner el velocímetro y la cápsula en su lugar; no guarda ni manda nada. Sin este permiso anda igual, con un solo lugar para todas. Por cable: `adb shell appops set ar.corsa.modoauto GET_USAGE_STATS allow`.
 6. Ajustes → Batería: sacá a Modo auto de las apps que Samsung pone en suspensión.
 7. Tocá el botón Inicio y elegí **Modo auto → Siempre**. Para volver atrás: Ajustes → Aplicaciones → Elegir aplicaciones predeterminadas.
 8. Ajustes → Pantalla → Tiempo de espera: 30 segundos.
@@ -72,7 +70,7 @@ Le da a Modo auto un punto como si fuera el GPS, sin tocar la ubicación de la t
 
 Después, `adb shell am force-stop ar.corsa.modoauto` y abrirla de nuevo, para que no quede ese lugar.
 
-Para mostrarlo o filmarlo, `./demo.sh` recorre todo solo en un minuto y medio.
+Para mostrarlo o filmarlo, `./demo.sh` recorre todo solo en un minuto.
 
 ## Aviso de velocidad
 
@@ -88,7 +86,7 @@ Andando a más de 20 km/h, suena y tapa la pantalla con «¡Despertate!» si la 
 
 **Qué falta probar.** El 40 % quedó elegido repitiendo la grabación de esa prueba, que se hizo con un límite más sensible. Todo eso fue en casa, sentado frente a la tablet y con una sola persona. Falta en el auto, de noche y con anteojos de sol. Si no ve claro los hombros, no suena.
 
-La **carita** (en el inicio y en la cápsula) es verde si te ve, gris si no y roja mientras suena. En el inicio, un toque apaga o prende la alerta, y apagada queda tachada.
+La **carita** (en la barra) es verde si te ve, gris si no y roja mientras suena. Un toque apaga o prende la alerta, y apagada queda tachada.
 
 **Embotellamiento.** A los 3 minutos quieto, si la cámara ve al conductor no pregunta «¿Estás estacionando?»; pregunta cuando deja de verlo 8 segundos. Está probado en la Mac con casos simulados, todavía no en la calle.
 
@@ -96,7 +94,7 @@ La lógica está en `Cabeceo.java` y `Asiento.java`; `./pruebas/probar.sh` la pr
 
 ## Sin asistente
 
-Mantener el gesto del centro abre el asistente (Gemini, dentro de la app de Google). Se saca en Ajustes → Aplicaciones → Aplicaciones predeterminadas → Asistente digital → **Ninguna**; por adb vuelve al reiniciar. No borrar la app de Google: entiende la voz de «¿A dónde vamos?».
+Mantener el gesto del centro abre el asistente (Gemini, dentro de la app de Google). Se saca en Ajustes → Aplicaciones → Aplicaciones predeterminadas → Asistente digital → **Ninguna**; por adb vuelve al reiniciar.
 
 ## Vaciar la tablet
 

@@ -7,7 +7,7 @@ import android.graphics.Paint;
 import android.view.View;
 
 /**
- * Tacómetro flotante: un arco que se llena con la velocidad y el número grande en el centro. Abajo,
+ * Tacómetro, en la barra o flotante: un arco que se llena con la velocidad y el número grande en el centro. Abajo,
  * en chiquito, el límite de la calle; si no se sabe, no aparece.
  */
 final class Velocimetro extends View implements Datos.Oyente {
@@ -25,10 +25,13 @@ final class Velocimetro extends View implements Datos.Oyente {
     private int velocidad = -1;
     private int limite;
     private float aguja;
+    /** Se dibuja siempre de este tamaño y se achica entero. */
+    private final int lado;
 
     Velocimetro(Context contexto, Estilo estilo) {
         super(contexto);
         this.estilo = estilo;
+        lado = estilo.dp(LADO_DP);
         trazo.setStyle(Paint.Style.STROKE);
         trazo.setStrokeCap(Paint.Cap.ROUND);
         letra.setTextAlign(Paint.Align.CENTER);
@@ -37,7 +40,7 @@ final class Velocimetro extends View implements Datos.Oyente {
 
     @Override
     protected void onMeasure(int ancho, int alto) {
-        setMeasuredDimension(estilo.dp(LADO_DP), estilo.dp(LADO_DP));
+        setMeasuredDimension(resolveSize(lado, ancho), resolveSize(lado, alto));
     }
 
     @Override
@@ -82,7 +85,8 @@ final class Velocimetro extends View implements Datos.Oyente {
 
     @Override
     protected void onDraw(Canvas lienzo) {
-        float centro = getWidth() / 2f;
+        lienzo.scale(getWidth() / (float) lado, getHeight() / (float) lado);
+        float centro = lado / 2f;
         relleno.setColor(estilo.fondo);
         lienzo.drawCircle(centro, centro, centro - estilo.dp(1), relleno);
         trazo.setStrokeWidth(estilo.dp(1));
@@ -128,7 +132,7 @@ final class Velocimetro extends View implements Datos.Oyente {
         float borde = estilo.dp(11);
         trazo.setStrokeWidth(estilo.dp(7));
         trazo.setColor(color);
-        lienzo.drawArc(borde, borde, getWidth() - borde, getHeight() - borde,
+        lienzo.drawArc(borde, borde, lado - borde, lado - borde,
                 DESDE, RECORRIDO * hasta / TOPE, false, trazo);
     }
 
@@ -138,7 +142,7 @@ final class Velocimetro extends View implements Datos.Oyente {
             trazo.setColor(velocidad >= 0 && marca <= aguja ? estilo.tinta : estilo.tenue);
             lienzo.save();
             lienzo.rotate(DESDE + RECORRIDO * marca / TOPE, centro, centro);
-            lienzo.drawLine(getWidth() - estilo.dp(24), centro, getWidth() - estilo.dp(19), centro, trazo);
+            lienzo.drawLine(lado - estilo.dp(24), centro, lado - estilo.dp(19), centro, trazo);
             lienzo.restore();
         }
     }

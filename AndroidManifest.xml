@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ar.corsa.modoauto"
-    android:versionCode="15"
-    android:versionName="3.3">
+    android:versionCode="16"
+    android:versionName="4.0">
 
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="30" />
 
@@ -49,7 +49,7 @@
 
         <activity
             android:name=".Inicio"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="userLandscape">
@@ -73,6 +73,20 @@
             android:screenOrientation="userLandscape"
             android:taskAffinity=""
             android:theme="@style/Pregunta" />
+
+        <activity
+            android:name=".Quien"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=".quien" />
+
+        <activity
+            android:name=".Configuracion"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=".configuracion" />
 
         <activity
             android:name=".Camara"

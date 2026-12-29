@@ -1,6 +1,7 @@
 package ar.corsa.modoauto;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -32,11 +33,17 @@ public class Pregunta extends Activity {
     private LinearLayout caja;
 
     static void abrir(Context contexto, boolean guardarYa) {
-        contexto.startActivity(pedido(contexto).putExtra(GUARDAR_YA, guardarYa));
+        // En una ventana, como las apps: si no, queda atrás de ellas.
+        contexto.startActivity(pedido(contexto).putExtra(GUARDAR_YA, guardarYa),
+                bloqueada(contexto) ? null : Costado.alLado(contexto));
     }
 
     static void abrirPorBloqueo(Context contexto) {
         contexto.startActivity(pedido(contexto).putExtra(POR_BLOQUEO, true));
+    }
+
+    static boolean bloqueada(Context contexto) {
+        return ((KeyguardManager) contexto.getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();
     }
 
     private static Intent pedido(Context contexto) {

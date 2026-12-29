@@ -2,7 +2,6 @@ package ar.corsa.modoauto;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
@@ -116,7 +115,7 @@ final class Flotante implements View.OnTouchListener {
     /** No hubo más toques: uno solo vuelve al inicio. */
     private void decidir() {
         if (toques == 1) {
-            contexto.startActivity(new Intent(contexto, Inicio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            contexto.startActivity(Inicio.pedido(contexto));
         }
         toques = 0;
     }

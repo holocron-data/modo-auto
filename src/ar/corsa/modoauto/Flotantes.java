@@ -48,7 +48,7 @@ final class Flotantes {
     }
 
     private View armarCapsula() {
-        Barra barra = new Barra(contexto, estilo, true);
+        Barra barra = new Barra(contexto, estilo);
         barra.setPadding(estilo.dp(20), estilo.dp(4), estilo.dp(4), estilo.dp(4));
         barra.setBackground(estilo.tarjeta(estilo.superficie, 24));
         return barra;

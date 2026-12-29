@@ -16,7 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
 
-/** Hora, clima y localidad; en la cápsula flotante, también tiempo de viaje, carita, internet, batería y estacionar. */
+/** La cápsula flotante: hora, clima, localidad, tiempo de viaje, carita, internet, batería y estacionar. */
 final class Barra extends LinearLayout implements Datos.Oyente {
     private final ImageView iconoClima;
     private final TextView temperatura;
@@ -26,7 +26,6 @@ final class Barra extends LinearLayout implements Datos.Oyente {
     private final ImageView pila;
     private final TextView carga;
     private final Estilo estilo;
-    private final boolean flotante;
 
     private final BroadcastReceiver bateria = new BroadcastReceiver() {
         @Override
@@ -54,17 +53,16 @@ final class Barra extends LinearLayout implements Datos.Oyente {
         }
     };
 
-    Barra(Context contexto, Estilo estilo, boolean flotante) {
+    Barra(Context contexto, Estilo estilo) {
         super(contexto);
         this.estilo = estilo;
-        this.flotante = flotante;
         setGravity(Gravity.CENTER_VERTICAL);
-        float letra = flotante ? 18 : 22;
+        float letra = 18;
 
         TextClock hora = new TextClock(contexto);
         hora.setFormat24Hour("HH:mm");
         hora.setFormat12Hour("HH:mm");
-        hora.setTextSize(flotante ? 20 : 34);
+        hora.setTextSize(20);
         hora.setTypeface(Estilo.MEDIA);
         hora.setTextColor(estilo.tinta);
         hora.setFontFeatureSettings("tnum");
@@ -72,29 +70,25 @@ final class Barra extends LinearLayout implements Datos.Oyente {
         addView(hora);
 
         iconoClima = estilo.icono(R.drawable.ic_nube, estilo.tenue);
-        addView(iconoClima, flotante ? cuadrado(estilo, 16, 22) : cuadrado(estilo, 24, 26));
+        addView(iconoClima, cuadrado(estilo, 16, 22));
         temperatura = estilo.texto("", letra, estilo.tinta, Estilo.MEDIA);
         addView(temperatura, separado(estilo, 6));
         localidad = estilo.texto("", letra, estilo.tenue, Estilo.MEDIA);
-        localidad.setMaxWidth(estilo.dp(flotante ? 110 : 300));
+        localidad.setMaxWidth(estilo.dp(110));
         localidad.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        addView(localidad, separado(estilo, flotante ? 16 : 24));
+        addView(localidad, separado(estilo, 16));
 
         viaje = estilo.texto("", letra, estilo.tenue, Estilo.MEDIA);
-        if (flotante) {
-            addView(viaje, separado(estilo, 16));
-        }
+        addView(viaje, separado(estilo, 16));
 
         internet = estilo.icono(R.drawable.ic_internet, estilo.tenue);
         pila = estilo.icono(R.drawable.ic_bateria, estilo.tenue);
         carga = estilo.texto("", letra, estilo.tenue, Estilo.MEDIA);
-        if (flotante) {
-            addView(new Carita(contexto, estilo), cuadrado(estilo, 16, 21));
-            addView(internet, cuadrado(estilo, 14, 21));
-            addView(pila, cuadrado(estilo, 14, 23));
-            addView(carga, separado(estilo, 6));
-            addView(botonEstacionar(), cuadrado(estilo, 14, 40));
-        }
+        addView(new Carita(contexto, estilo), cuadrado(estilo, 16, 21));
+        addView(internet, cuadrado(estilo, 14, 21));
+        addView(pila, cuadrado(estilo, 14, 23));
+        addView(carga, separado(estilo, 6));
+        addView(botonEstacionar(), cuadrado(estilo, 14, 40));
     }
 
     private View botonEstacionar() {
@@ -123,11 +117,9 @@ final class Barra extends LinearLayout implements Datos.Oyente {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         Datos.UNICO.escuchar(this);
-        if (flotante) {
-            getContext().registerReceiver(bateria, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            mostrarInternet(conexion().getActiveNetwork() != null);
-            conexion().registerDefaultNetworkCallback(red);
-        }
+        getContext().registerReceiver(bateria, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        mostrarInternet(conexion().getActiveNetwork() != null);
+        conexion().registerDefaultNetworkCallback(red);
     }
 
     private ConnectivityManager conexion() {
@@ -142,10 +134,8 @@ final class Barra extends LinearLayout implements Datos.Oyente {
     @Override
     protected void onDetachedFromWindow() {
         Datos.UNICO.dejar(this);
-        if (flotante) {
-            getContext().unregisterReceiver(bateria);
-            conexion().unregisterNetworkCallback(red);
-        }
+        getContext().unregisterReceiver(bateria);
+        conexion().unregisterNetworkCallback(red);
         super.onDetachedFromWindow();
     }
 

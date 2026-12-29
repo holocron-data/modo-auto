@@ -2,7 +2,6 @@ package ar.corsa.modoauto;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
@@ -12,6 +11,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -29,7 +29,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.speech.RecognizerIntent;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -37,11 +37,14 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.IOException;
-import java.util.List;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
-/** Pantalla de inicio: a dónde ir y qué app abrir. */
+/** Pantalla de inicio: la barra fija a la izquierda y las apps en el resto. */
 public class Inicio extends Activity {
     static final String WAZE = "com.waze";
     static final String MAPS = "com.google.android.apps.maps";
@@ -51,7 +54,6 @@ public class Inicio extends Activity {
     private static final String[] NOMBRES = {"Waze", "Maps", "Spotify"};
     private static final long UN_MES_MS = 30L * 24 * 60 * 60 * 1000;
 
-    private static final int PEDIDO_DESTINO = 1;
     private static final int PEDIDO_UBICACION = 2;
     private static final int PEDIDO_CALENDARIO = 3;
     private static final int PEDIDO_CAMARA = 13;
@@ -64,6 +66,12 @@ public class Inicio extends Activity {
     private Estilo estilo;
     private boolean hayInternet;
     private boolean permisosPedidos;
+    private boolean oscuro;
+    private final Runnable reponer = this::reponerApps;
+    /** La app que va al lado de la barra; null si no hay ninguna. */
+    static String enPantalla;
+    /** Las que quedaron en una ventana, de la más vieja a la última. Se guarda: las ventanas siguen si Modo auto se reinicia. */
+    private static final Set<String> ABIERTAS = new LinkedHashSet<>();
 
     private final BroadcastReceiver bateria = new BroadcastReceiver() {
         @Override
@@ -103,6 +111,12 @@ public class Inicio extends Activity {
         }
     };
 
+    /** Igual al del botón Inicio: así hay una sola pantalla de inicio y no dos. */
+    static Intent pedido(Context contexto) {
+        return new Intent(contexto, Inicio.class).setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     @Override
     @SuppressWarnings("deprecation") // Las banderas de ventana cubren desde Android 7.
     protected void onCreate(Bundle estado) {
@@ -110,10 +124,8 @@ public class Inicio extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         raiz = new LinearLayout(this);
-        raiz.setOrientation(LinearLayout.VERTICAL);
-        int margen = Math.round(18 * getResources().getDisplayMetrics().density);
-        raiz.setPadding(margen, margen / 2, margen, margen);
         setContentView(raiz);
+        Collections.addAll(ABIERTAS, TextUtils.split(ventanas(this).getString("abiertas", ""), ","));
         Vigia.arrancar(this);
         ponerFondoLiso();
     }
@@ -177,11 +189,24 @@ public class Inicio extends Activity {
         Vigia.arrancar(this);
     }
 
-    /** Se enchufó la tablet con el inicio ya abierto. */
+    /** Al pasar de claro a oscuro, o al revés, la tablet achica las ventanas igual que el botón Inicio. */
+    @Override
+    public void onConfigurationChanged(Configuration nueva) {
+        super.onConfigurationChanged(nueva);
+        boolean cambioElColor = oscuro != Estilo.esOscuro(this);
+        dibujar();
+        if (cambioElColor) {
+            hilo.removeCallbacks(reponer);
+            hilo.postDelayed(reponer, 800);
+        }
+    }
+
+    /** Se enchufó la tablet con el inicio ya abierto, o tocaron el botón Inicio: la app sigue al lado de la barra. */
     @Override
     protected void onNewIntent(Intent pedido) {
         super.onNewIntent(pedido);
         dibujar();
+        reponerApps();
     }
 
     @Override
@@ -212,56 +237,87 @@ public class Inicio extends Activity {
     // --- Pantalla ---
 
     private void dibujar() {
-        estilo = new Estilo(this, Estilo.esOscuro(this));
+        oscuro = Estilo.esOscuro(this);
+        estilo = new Estilo(this, oscuro);
         raiz.removeAllViews();
         raiz.setBackgroundColor(estilo.fondo);
-        View encabezado = encabezado(); // Aunque no se vea: ahí se anotan los avisos de batería y red.
+        View costado = costado(); // Aunque no se vea: ahí se anotan los avisos de batería y red.
         if (Vigia.faltaConductor) {
-            preguntarQuienManeja();
+            raiz.addView(Quien.pregunta(this, estilo, this::empezar), new LinearLayout.LayoutParams(-1, -1));
         } else {
-            mostrarBotones(encabezado);
+            raiz.addView(costado, new LinearLayout.LayoutParams(estilo.dp(Costado.ANCHO_DP), -1));
+            raiz.addView(resto(), new LinearLayout.LayoutParams(0, -1, 1));
         }
         mostrarParlante();
         mostrarInternet();
         mostrarCarga(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
 
-    private void mostrarBotones(View encabezado) {
-        raiz.addView(encabezado, new LinearLayout.LayoutParams(-1, estilo.dp(56)));
-        LinearLayout.LayoutParams medio = new LinearLayout.LayoutParams(-1, estilo.dp(128));
-        medio.setMargins(0, estilo.dp(12), 0, estilo.dp(14));
-        raiz.addView(destinos(), medio);
-        raiz.addView(aplicaciones(), new LinearLayout.LayoutParams(-1, 0, 1));
-    }
+    /** Siempre a la vista: los datos arriba, las apps en el medio y los indicadores abajo. */
+    private View costado() {
+        Costado costado = new Costado(this, estilo);
+        costado.setPadding(estilo.dp(8), estilo.dp(12), estilo.dp(8), estilo.dp(8));
+        sumarAlCostado(costado, R.drawable.ic_navegar, "Waze", WAZE, v -> abrirApp(WAZE));
+        sumarAlCostado(costado, R.drawable.ic_mapa, "Maps", MAPS, v -> abrirApp(MAPS));
+        sumarAlCostado(costado, R.drawable.ic_musica, "Spotify", SPOTIFY, v -> abrirApp(SPOTIFY));
+        sumarAlCostado(costado, R.drawable.ic_estacionar, "Estacioné", null, v -> Pregunta.abrir(this, false));
 
-    private View encabezado() {
-        LinearLayout fila = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER_VERTICAL);
-        fila.setPadding(estilo.dp(8), 0, 0, 0);
-        fila.addView(new Barra(this, estilo, false), new LinearLayout.LayoutParams(0, -1, 1));
-        if (bloqueo().isKeyguardLocked()) {
-            sumarCandado(fila);
-        }
-        sumarActualizacion(fila);
-        parlante = estado(R.drawable.ic_parlante, v -> abrir(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        internet = estado(R.drawable.ic_internet, v -> elegirWifi());
-        carga = estado(R.drawable.ic_bateria, v -> revisar());
-        TextView ajustes = estado(R.drawable.ic_ajustes, v -> revisar());
-        pintar(ajustes, true, "", "Ajustes");
         Carita carita = new Carita(this, estilo);
-        int aire = estilo.dp(12);
+        int aire = estilo.dp(10);
         carita.setPadding(aire, aire, aire, aire);
         carita.setOnClickListener(v -> { // Con un toque se apaga o se prende el aviso de sueño.
             Sueno.activar(this, !Sueno.activo(this));
             Vigia.revisar();
             carita.mirar();
         });
-        fila.addView(carita, new LinearLayout.LayoutParams(estilo.dp(48), estilo.dp(48)));
-        for (TextView aviso : new TextView[] {parlante, internet, carga, ajustes}) {
-            LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(-2, estilo.dp(48));
-            lugar.setMarginStart(estilo.dp(8));
-            fila.addView(aviso, lugar);
+        parlante = estado(R.drawable.ic_parlante, v -> abrirDePaso(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        internet = estado(R.drawable.ic_internet, v -> elegirWifi());
+        carga = estado(R.drawable.ic_bateria, v -> abrirDePaso(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));
+        TextView ajustes = estado(R.drawable.ic_ajustes, v -> abrir(new Intent(this, Configuracion.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)));
+        pintar(ajustes, true, "", "Ajustes");
+        costado.addView(filaDeEstado(carita, parlante, internet), new LinearLayout.LayoutParams(-1, estilo.dp(44)));
+        costado.addView(filaDeEstado(carga, ajustes), new LinearLayout.LayoutParams(-1, estilo.dp(44)));
+        return costado;
+    }
+
+    private void sumarAlCostado(LinearLayout costado, int icono, String nombre, String app, View.OnClickListener alTocar) {
+        boolean elegida = app != null && app.equals(enPantalla);
+        ImageView boton = estilo.icono(icono, elegida ? Color.WHITE : estilo.tinta);
+        boton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int aire = estilo.dp(11);
+        boton.setPadding(aire, aire, aire, aire);
+        boton.setBackground(estilo.tarjeta(elegida ? estilo.acento : estilo.superficie, 18));
+        boton.setContentDescription(nombre);
+        boton.setOnClickListener(alTocar);
+        LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(estilo.dp(112), 0, 1);
+        lugar.setMargins(0, estilo.dp(8), 0, 0);
+        costado.addView(boton, lugar);
+    }
+
+    private View filaDeEstado(View... cuales) {
+        LinearLayout fila = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER);
+        for (View cual : cuales) {
+            fila.addView(cual, new LinearLayout.LayoutParams(cual == carga ? -2 : estilo.dp(44), -1));
         }
         return fila;
+    }
+
+    /** Lo que se ve cuando no hay ninguna app abierta. */
+    private View resto() {
+        LinearLayout resto = estilo.caja(LinearLayout.VERTICAL, Gravity.CENTER);
+        int margen = estilo.dp(18);
+        resto.setPadding(0, margen, margen, margen);
+        LinearLayout avisos = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER_VERTICAL | Gravity.END);
+        if (bloqueo().isKeyguardLocked()) {
+            sumarCandado(avisos);
+        }
+        sumarActualizacion(avisos);
+        if (avisos.getChildCount() > 0) {
+            avisos.setPadding(0, 0, 0, estilo.dp(12));
+            resto.addView(avisos, new LinearLayout.LayoutParams(-1, -2));
+        }
+        resto.addView(aplicaciones(), new LinearLayout.LayoutParams(-1, 0, 1));
+        return resto;
     }
 
     /** Esta pantalla se ve también encima del bloqueo, y ahí Android no deja usar los gestos para llegar al PIN. */
@@ -304,40 +360,6 @@ public class Inicio extends Activity {
         }
     }
 
-    /** Al empezar el viaje ocupa toda la pantalla: no hay nada más hasta que alguien conteste. */
-    private void preguntarQuienManeja() {
-        TextView pregunta = estilo.texto("¿Quién maneja?", 44, estilo.tinta, Estilo.MEDIA);
-        pregunta.setGravity(Gravity.CENTER);
-        raiz.addView(pregunta, new LinearLayout.LayoutParams(-1, estilo.dp(140)));
-        LinearLayout fila = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER);
-        for (Conductor quien : Conductor.values()) {
-            sumar(fila, estilo.boton(R.drawable.ic_volante, quien.nombre(this), 120, 44, true), 1, v -> {
-                quien.elegir(this);
-                Vigia.faltaConductor = false;
-                Vigia.revisar();
-                Datos.UNICO.contarDesdeAhora();
-                dibujar();
-                conTabletDesbloqueada(this::dibujar);
-            });
-        }
-        raiz.addView(fila, new LinearLayout.LayoutParams(-1, 0, 1));
-    }
-
-    private View destinos() {
-        LinearLayout fila = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER);
-        LinearLayout pregunta = estilo.boton(R.drawable.ic_mic, "¿A dónde vamos?", 38, 30, false);
-        pregunta.setBackground(estilo.tarjeta(estilo.acento, 26));
-        ((ImageView) pregunta.getChildAt(0)).setImageTintList(ColorStateList.valueOf(Color.WHITE));
-        ((TextView) pregunta.getChildAt(1)).setTextColor(Color.WHITE);
-        sumar(fila, pregunta, 1.9f, v -> preguntarDestino());
-        sumar(fila, estilo.boton(R.drawable.ic_casa, "Casa", 36, 26, false), 1, v -> navegar("favorite=home"));
-        sumar(fila, estilo.boton(R.drawable.ic_ruta, getString(R.string.destino), 36, 26, false), 1.1f,
-                v -> navegar("q=" + Uri.encode(getString(R.string.destino_busqueda))));
-        sumar(fila, estilo.boton(R.drawable.ic_estacionar, "Estacioné", 36, 26, false), 1.2f,
-                v -> Pregunta.abrir(this, true));
-        return fila;
-    }
-
     private View aplicaciones() {
         LinearLayout fila = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER);
         sumar(fila, estilo.boton(R.drawable.ic_navegar, "Waze", 96, 30, true), 1, v -> abrirApp(WAZE));
@@ -368,17 +390,12 @@ public class Inicio extends Activity {
     }
 
     private void mostrarInternet() {
-        pintar(internet, hayInternet, hayInternet ? "Wifi" : "Conectar wifi", "Internet");
-        if (hayInternet) { // A diferencia de los otros, tiene que verse como botón.
-            internet.setTextColor(estilo.tinta);
-            internet.setCompoundDrawableTintList(ColorStateList.valueOf(estilo.tinta));
-            internet.setBackground(estilo.tarjeta(estilo.superficie, 24));
-        }
+        pintar(internet, hayInternet, "", hayInternet ? "Con wifi" : "Conectar wifi");
     }
 
     /** Desde Android 10 la lista de redes se abre como un panel, sin salir del inicio. */
     private void elegirWifi() {
-        abrir(new Intent(Build.VERSION.SDK_INT >= 29
+        abrirDePaso(new Intent(Build.VERSION.SDK_INT >= 29
                 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS));
     }
 
@@ -396,15 +413,15 @@ public class Inicio extends Activity {
         cual.setContentDescription(descripcion + " " + texto);
         cual.setTextColor(color);
         cual.setCompoundDrawableTintList(ColorStateList.valueOf(color));
-        cual.setCompoundDrawablePadding(texto.isEmpty() ? 0 : estilo.dp(8));
+        cual.setCompoundDrawablePadding(texto.isEmpty() ? 0 : estilo.dp(6));
         cual.setBackground(estilo.tarjeta(bien ? estilo.fondo : Estilo.AVISO, 24));
     }
 
     private TextView estado(int icono, View.OnClickListener alTocar) {
-        TextView vista = estilo.texto("", 18, estilo.tenue, Estilo.MEDIA);
+        TextView vista = estilo.texto("", 16, estilo.tenue, Estilo.MEDIA);
         ponerIcono(vista, icono);
         vista.setGravity(Gravity.CENTER);
-        vista.setPadding(estilo.dp(13), 0, estilo.dp(13), 0);
+        vista.setPadding(estilo.dp(10), 0, estilo.dp(10), 0);
         vista.setOnClickListener(alTocar);
         return vista;
     }
@@ -417,48 +434,51 @@ public class Inicio extends Activity {
 
     // --- Acciones ---
 
+    /** Ya se sabe quién maneja. */
+    private void empezar() {
+        dibujar();
+        conTabletDesbloqueada(() -> {
+            dibujar();
+            if (enPantalla != null) {
+                abrirApp(enPantalla);
+            }
+        });
+    }
+
+    /** El botón Inicio achica las ventanas a un globito que tapa la barra: se vuelven a abrir todas, la última arriba. */
+    private void reponerApps() {
+        if (Vigia.faltaConductor || enPantalla == null || bloqueo().isKeyguardLocked()) {
+            return;
+        }
+        for (String app : ABIERTAS) {
+            Intent atras = getPackageManager().getLaunchIntentForPackage(app);
+            if (atras != null && !app.equals(enPantalla)) {
+                abrir(atras);
+            }
+        }
+        abrirApp(enPantalla);
+    }
+
     private void abrirApp(String paquete) {
+        enPantalla = paquete;
+        ABIERTAS.remove(paquete);
+        ABIERTAS.add(paquete);
+        ventanas(this).edit().putString("abiertas", TextUtils.join(",", ABIERTAS)).apply();
+        dibujar();
         Intent app = getPackageManager().getLaunchIntentForPackage(paquete);
         abrir(app != null ? app
                 : new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + paquete)));
     }
 
-    /** Escucha la dirección y la busca en Waze. */
-    private void preguntarDestino() {
-        conTabletDesbloqueada(() -> {
-            try {
-                startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR")
-                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "¿A dónde vamos?"), PEDIDO_DESTINO);
-            } catch (ActivityNotFoundException sinVoz) {
-                avisarQueNoSePuede();
-            }
-        });
-    }
-
-    @Override
-    protected void onActivityResult(int pedido, int resultado, Intent datos) {
-        super.onActivityResult(pedido, resultado, datos);
-        if (pedido != PEDIDO_DESTINO || resultado != RESULT_OK || datos == null) {
-            return;
-        }
-        List<String> frases = datos.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (frases != null && !frases.isEmpty()) {
-            navegar("q=" + Uri.encode(frases.get(0)));
-        }
-    }
-
-    private void navegar(String destino) {
-        abrir(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://waze.com/ul?" + destino + "&navigate=yes")).setPackage(WAZE));
+    /** Un ajuste: se cierra solo al salir, así no queda de globito. */
+    private void abrirDePaso(Intent destino) {
+        abrir(destino.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY));
     }
 
     private void abrir(Intent destino) {
         conTabletDesbloqueada(() -> {
             try {
-                startActivity(destino.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                startActivity(destino.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Costado.alLado(this));
             } catch (ActivityNotFoundException falta) {
                 avisarQueNoSePuede();
             }
@@ -480,48 +500,24 @@ public class Inicio extends Activity {
     }
 
     private void avisarQueNoSePuede() {
-        new AlertDialog.Builder(this)
-                .setMessage("Falta una app para hacer eso. Tocá el ícono de ajustes, arriba a la derecha.")
-                .setPositiveButton("Cerrar", null)
-                .show();
-    }
-
-    /** Dice si la tablet sirve para la V1 y qué falta configurar. */
-    private void revisar() {
-        boolean abreSola = Settings.canDrawOverlays(this);
-        AlertDialog.Builder ventana = new AlertDialog.Builder(this)
-                .setTitle("Revisar la tablet")
-                .setMessage("Modelo: " + Build.MODEL
-                        + "\nAndroid: " + Build.VERSION.RELEASE
-                        + "\nGPS propio: " + siNo(getPackageManager()
-                                .hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS))
-                        + "\nWaze instalado: " + siNo(instalada(WAZE))
-                        + "\nGoogle Maps instalado: " + siNo(instalada(MAPS))
-                        + "\nSpotify instalado: " + siNo(instalada(SPOTIFY))
-                        + "\nSe abre sola al enchufar: " + siNo(abreSola))
-                .setNegativeButton("Cerrar", null)
-                .setNeutralButton("Ajustes de la tablet", (v, i) -> abrir(new Intent(Settings.ACTION_SETTINGS)));
-        if (abreSola) {
-            ventana.setPositiveButton("Actualizar apps", (v, i) -> abrirApp("com.android.vending"));
-        } else {
-            ventana.setPositiveButton("Permitir que se abra sola", (v, i) -> abrir(new Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
-        }
-        ventana.show();
-    }
-
-    private boolean instalada(String paquete) {
-        return getPackageManager().getLaunchIntentForPackage(paquete) != null;
-    }
-
-    private static String siNo(boolean valor) {
-        return valor ? "sí" : "NO";
+        Toast.makeText(this, "Falta una app para hacer eso", Toast.LENGTH_LONG).show();
     }
 
     // --- Ayudas ---
 
     private KeyguardManager bloqueo() {
         return (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+    }
+
+    /** Al estacionar se cierran todas: en el próximo viaje no hay que reponer ninguna. */
+    static void olvidarApps(Context contexto) {
+        enPantalla = null;
+        ABIERTAS.clear();
+        ventanas(contexto).edit().clear().apply();
+    }
+
+    private static SharedPreferences ventanas(Context contexto) {
+        return contexto.getSharedPreferences("ventanas", MODE_PRIVATE);
     }
 
     private AudioManager audio() {

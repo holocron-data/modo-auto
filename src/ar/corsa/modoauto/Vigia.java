@@ -32,9 +32,12 @@ public class Vigia extends Service implements Datos.Oyente {
     /** Al dar arranque el encendedor se corta un instante: no es que se haya apagado el auto. */
     private static final long ESPERA_DESENCHUFE_MS = 10_000;
 
+    private static final long DORMIR_MS = 60_000;
+
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable alSalir = this::terminarViaje;
     private final Runnable matar = this::matarApps;
+    private final Runnable dormir = () -> Bloqueador.bloquear(this);
     private final Parada parada = new Parada();
     private final Exceso exceso = new Exceso();
     private final Asiento asiento = new Asiento();
@@ -79,6 +82,7 @@ public class Vigia extends Service implements Datos.Oyente {
                 if (Pregunta.abierta == null) {
                     pantallaPrendida(enViaje);
                 }
+                taparConLaPregunta();
                 return;
             }
             // En viaje la pantalla no se apaga sola: si la manteníamos prendida, la apagaron con el botón.
@@ -241,6 +245,7 @@ public class Vigia extends Service implements Datos.Oyente {
         dejarDeMirar();
         pantallaPrendida(false);
         tecla(this, KeyEvent.KEYCODE_MEDIA_PAUSE);
+        Inicio.olvidarApps(this);
         mostrarInicio();
         Avisos.apagarWaze();
         // Android solo deja cerrar lo que ya no está a la vista.
@@ -298,7 +303,11 @@ public class Vigia extends Service implements Datos.Oyente {
         enViaje = enchufada(this);
         pantallaPrendida(enViaje);
         andando = this;
+        if (enViaje) {
+            Inicio.enPantalla = Inicio.WAZE;
+        }
         acomodar();
+        taparConLaPregunta();
     }
 
     @Override
@@ -330,6 +339,7 @@ public class Vigia extends Service implements Datos.Oyente {
     @SuppressWarnings("deprecation") // Sigue siendo la forma de prender la pantalla desde un servicio.
     private void empezarViaje() {
         reloj.removeCallbacks(matar);
+        reloj.removeCallbacks(dormir);
         enViaje = true;
         pantallaPrendida(true);
         faltaConductor = true;
@@ -338,12 +348,17 @@ public class Vigia extends Service implements Datos.Oyente {
         energia.newWakeLock(
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
                 "modoauto:enchufe").acquire(5_000);
-        // Waze tarda en arrancar: se abre primero y queda cargando atrás del inicio.
-        Intent waze = getPackageManager().getLaunchIntentForPackage(Inicio.WAZE);
-        if (waze != null) {
-            startActivity(waze);
-        }
+        Inicio.enPantalla = Inicio.WAZE; // Se abre apenas digan quién maneja.
         mostrarInicio();
+        taparConLaPregunta();
+    }
+
+    /** Con la tablet desbloqueada, las apps abiertas tapan al inicio. */
+    private void taparConLaPregunta() {
+        if (faltaConductor && !Pregunta.bloqueada(this)) {
+            startActivity(new Intent(this, Quien.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Costado.completa(this));
+        }
     }
 
     private void terminarViaje() {
@@ -353,8 +368,8 @@ public class Vigia extends Service implements Datos.Oyente {
         faltaConductor = false;
         acomodar();
         tecla(this, KeyEvent.KEYCODE_MEDIA_PAUSE);
-        // Waze mantiene la pantalla prendida; con el inicio adelante se apaga sola.
-        mostrarInicio();
+        // Waze mantiene la pantalla prendida y nada lo puede esconder: se apaga la tablet.
+        reloj.postDelayed(dormir, DORMIR_MS);
         // Si quedó una sin contestar, se vuelve a abrir con tiempo límite para no gastar la batería.
         boolean mirando = asiento.mirando();
         dejarDeMirar();
@@ -374,7 +389,7 @@ public class Vigia extends Service implements Datos.Oyente {
     }
 
     private void mostrarInicio() {
-        startActivity(new Intent(this, Inicio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        startActivity(Inicio.pedido(this));
     }
 
     @SuppressWarnings("deprecation") // Notification.Builder sin canal: solo Android 7.

@@ -29,11 +29,11 @@ final class Estilo {
 
     Estilo(Context contexto, boolean oscuro) {
         this.contexto = contexto;
-        fondo = Color.parseColor(oscuro ? "#08090B" : "#E9EBEE");
-        superficie = Color.parseColor(oscuro ? "#15171B" : "#FFFFFF");
-        borde = Color.parseColor(oscuro ? "#24272D" : "#D5D9DF");
+        fondo = Color.parseColor(oscuro ? "#17191D" : "#DFE2E7");
+        superficie = Color.parseColor(oscuro ? "#24272D" : "#FFFFFF");
+        borde = Color.parseColor(oscuro ? "#353A42" : "#CBD0D8");
         tinta = Color.parseColor(oscuro ? "#F4F5F7" : "#111317");
-        tenue = Color.parseColor(oscuro ? "#8D939D" : "#5B616B");
+        tenue = Color.parseColor(oscuro ? "#A0A6B0" : "#5B616B");
         acento = Color.parseColor(oscuro ? "#4F8DFF" : "#1F66E5");
     }
 
