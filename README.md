@@ -1,6 +1,6 @@
 # Modo auto
 
-Una tablet Samsung vieja como tablero de un Chevrolet Corsa Classic, sin tocar el auto. Es la pantalla de inicio de la tablet: una barra fija a la izquierda muestra la velocidad, el límite de la calle y los datos del viaje, y Waze, Maps o Spotify ocupan el resto. Además avisa si el que maneja se duerme.
+Una tablet Samsung vieja como tablero de tu auto, sin tocarle nada. Es la pantalla de inicio de la tablet: una barra fija a la izquierda muestra la velocidad, el límite de la calle y los datos del viaje, y Waze, Maps o Spotify ocupan el resto. Además avisa si el que maneja se duerme.
 
 | | |
 |---|---|
@@ -146,4 +146,4 @@ Lo que miramos para aprender, sin usar su código:
 
 Y para compilar: [Eclipse Temurin](https://adoptium.net/) y el SDK de Android.
 
-Waze, Google Maps, Spotify, Samsung y Chevrolet son marcas de sus dueños. Este proyecto no tiene relación con ellos.
+Waze, Google Maps, Spotify y Samsung son marcas de sus dueños. Este proyecto no tiene relación con ellos.
