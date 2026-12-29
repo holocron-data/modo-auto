@@ -10,7 +10,7 @@ Una tablet Samsung vieja como tablero de un Chevrolet Corsa Classic, sin tocar e
 
 Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi) con un parlante Bluetooth. Es Java sin Gradle ni Android Studio: se compila con un guion.
 
-> **Es un proyecto casero, no un sistema de seguridad.** La alerta de sueño puede fallar y el límite de velocidad es orientativo. No reemplazan dormir, mirar los carteles ni prestar atención.
+> **Es un proyecto casero, no un sistema de seguridad.** La alerta de sueño puede fallar y el límite de velocidad es orientativo. No reemplazan dormir, mirar los carteles ni prestar atención. Por ahora se probó en casa, con viajes simulados.
 
 ## Qué hace
 
@@ -83,9 +83,9 @@ Andando a más de 20 km/h, suena y tapa la pantalla con «¡Despertate!» si la 
 
 **Cómo funciona.** La cámara delantera mira unas tres veces por segundo. El modelo de postura de MediaPipe ubica la nariz y los hombros, y la app aprende a qué altura llevás normalmente la cabeza. No mira los ojos.
 
-**Por qué la postura y no la cara.** Probamos primero el detector de caras de la tablet y después el de MediaPipe: en las dos pruebas sonó en uno de cuatro cabeceos, porque al agachar la cabeza la cara desaparece antes de que se pueda medir la caída. Con la postura sonó en los cuatro, a poco más de un segundo de bajar la cabeza.
+**Por qué la postura y no la cara.** Probamos primero el detector de caras de la tablet y después el de MediaPipe: en las dos pruebas sonó en uno de cuatro cabeceos, porque al agachar la cabeza la cara desaparece antes de que se pueda medir la caída. Con la postura sonó en los tres cabeceos de la prueba, a poco más de un segundo de bajar la cabeza. También suena si mirás hacia abajo más de un segundo largo.
 
-**Qué falta probar.** Todo eso fue en casa, sentado frente a la tablet y con una sola persona. Falta en el auto, de noche y con anteojos de sol. Si no ve claro los hombros, no suena.
+**Qué falta probar.** El 40 % quedó elegido repitiendo la grabación de esa prueba, que se hizo con un límite más sensible. Todo eso fue en casa, sentado frente a la tablet y con una sola persona. Falta en el auto, de noche y con anteojos de sol. Si no ve claro los hombros, no suena.
 
 La **carita** (en el inicio y en la cápsula) es verde si te ve, gris si no y roja mientras suena. En el inicio, un toque apaga o prende la alerta, y apagada queda tachada.
 
