@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tus datos. compilar.sh lo copia a res/values/personal.xml, que no se sube al repo: cambialos ahí. -->
+<resources>
+    <!-- Quién maneja. El primero es el dueño de la cuenta de Google de la tablet. -->
+    <string name="conductor_uno">Conductor 1</string>
+    <string name="conductor_dos">Conductor 2</string>
+    <!-- A dónde le llega la invitación con el lugar del auto cuando maneja el segundo. -->
+    <string name="mail_dos">conductor2@example.com</string>
+    <!-- El destino frecuente del inicio: lo que dice el botón y lo que busca Waze. -->
+    <string name="destino">Tandil</string>
+    <string name="destino_busqueda">Tandil, Buenos Aires</string>
+</resources>
