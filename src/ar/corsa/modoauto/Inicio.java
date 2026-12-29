@@ -93,6 +93,8 @@ public class Inicio extends Activity {
     };
     /** En cada viaje se pide sola una vez; después, tocando la pantalla. */
     private boolean clavePedida;
+    /** Se pidió y Android todavía no contestó. Con el patrón a la vista el candado no se puede tocar. */
+    private boolean claveEnCurso;
     /** La app elegida ya apareció: si después no está, la cerraron. */
     private boolean aparecio;
     private final Runnable revisarCerradas = this::revisarCerradas;
@@ -210,6 +212,7 @@ public class Inicio extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        claveEnCurso = false;
         hayInternet = false;
         dibujar();
         Vigia.inicioVisible(true);
@@ -224,6 +227,9 @@ public class Inicio extends Activity {
     protected void onResume() {
         super.onResume();
         hilo.removeCallbacks(mostrarCartel);
+        if (!bloqueo().isKeyguardLocked()) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        }
         if (!Vigia.faltaConductor) {
             clavePedida = false;
         } else if (!clavePedida && bloqueo().isKeyguardLocked()) {
@@ -363,10 +369,38 @@ public class Inicio extends Activity {
         return boton;
     }
 
-    /** Al desbloquearse, Vigia vuelve a dibujar esta pantalla y, si falta, pregunta quién maneja. */
+    /**
+     * Al desbloquearse, Vigia vuelve a dibujar esta pantalla y, si falta, pregunta quién maneja. Si se pide mientras Android
+     * pasa de un usuario a otro, el pedido queda a medio mostrar y los siguientes no hacen nada: se destraba soltando el lugar.
+     */
     private void pedirClave() {
         clavePedida = true;
-        conTabletDesbloqueada(() -> { });
+        if (Build.VERSION.SDK_INT < 26) {
+            return;
+        }
+        if (claveEnCurso) {
+            Log.i("ModoAuto", "El pedido de clave quedó trabado: va el bloqueo de Android");
+            claveEnCurso = false;
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+            return;
+        }
+        claveEnCurso = true;
+        bloqueo().requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                claveEnCurso = false;
+            }
+
+            @Override
+            public void onDismissCancelled() {
+                claveEnCurso = false;
+            }
+
+            @Override
+            public void onDismissError() {
+                claveEnCurso = false;
+            }
+        });
     }
 
     /** Siempre a la vista: los datos arriba, las apps en el medio y los indicadores abajo. */
