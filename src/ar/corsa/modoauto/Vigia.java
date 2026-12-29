@@ -10,6 +10,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.graphics.PixelFormat;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -17,11 +19,14 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.UserManager;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
 
 /**
  * Escucha cuándo la tablet se enchufa o se desenchufa.
@@ -54,6 +59,7 @@ public class Vigia extends Service implements Datos.Oyente {
     private Flotantes flotantes;
     private CartelVelocidad cartelVelocidad;
     private PowerManager.WakeLock prendida;
+    private View horizontal;
 
     private static Vigia andando;
     private static boolean inicioALaVista;
@@ -373,6 +379,7 @@ public class Vigia extends Service implements Datos.Oyente {
         Datos.UNICO.escuchar(this);
         flotantes = new Flotantes(this);
         cartelVelocidad = new CartelVelocidad(this);
+        fijarHorizontal();
         enViaje = enchufada(this);
         pantallaPrendida(enViaje);
         andando = this;
@@ -385,6 +392,23 @@ public class Vigia extends Service implements Datos.Oyente {
         taparConLaPregunta();
     }
 
+    /**
+     * Una ventana de un punto, que no se ve ni se toca, pide la pantalla horizontal para todas las apps: el ajuste de la
+     * tablet se pierde al pasar de un usuario a otro, y cada giro rearma la barra y las ventanas.
+     */
+    private void fijarHorizontal() {
+        if (horizontal != null || !Settings.canDrawOverlays(this)) {
+            return;
+        }
+        WindowManager.LayoutParams lugar = new WindowManager.LayoutParams(1, 1,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
+        lugar.gravity = Gravity.TOP | Gravity.START;
+        lugar.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        horizontal = new View(this);
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(horizontal, lugar);
+    }
+
     @Override
     public int onStartCommand(Intent pedido, int banderas, int id) {
         return START_STICKY;
@@ -394,6 +418,10 @@ public class Vigia extends Service implements Datos.Oyente {
     public void onDestroy() {
         enViaje = false;
         cartelVelocidad.sacar();
+        if (horizontal != null) {
+            ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(horizontal);
+            horizontal = null;
+        }
         dejarDeMirar();
         reloj.removeCallbacks(alSalir);
         unregisterReceiver(enchufe);

@@ -16,8 +16,9 @@ Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi)
 ## Qué hace
 
 - **Enchufás la tablet:** se prende, pide la clave si está bloqueada y pregunta **¿Quién maneja?** con el selector de cuentas de Google: muestra las de la tablet, con la última ya marcada, y deja agregar otra. Al aceptar empieza a contar el viaje y se abre Waze; al cancelar, sigue con la última. Se puede cambiar durante el viaje en los ajustes de la barra → **Cambiar de cuenta**. **Eliminar cuenta** abre las cuentas de la tablet, porque Android no deja que una app las borre: se quita de la tablet, no de Google. La cuenta define a qué calendario va el lugar del auto. **La sesión de Waze, Maps y Spotify no la puede cambiar una app**: para que cada persona abra las suyas, ver [Dos personas](#dos-personas-cada-una-con-sus-apps). Mientras el selector está abierto, ninguna app lo tapa: si Waze termina de cargar y se pone adelante, Modo auto lo trae de vuelta (con el permiso de Accesibilidad).
-- **La barra de la izquierda queda siempre a la vista:** hora, clima, localidad, tiempo de viaje y velocímetro; abajo, los botones de Waze, Maps y Spotify y el de **estacionar o terminar el viaje**. La app elegida ocupa el resto de la pantalla y su botón queda marcado. Las otras siguen andando atrás.
+- **La barra de la izquierda queda siempre a la vista:** hora, clima, localidad, tiempo de viaje y velocímetro; abajo, los botones de Waze, Maps y Spotify y el de **estacionar o terminar el viaje**. La app elegida ocupa el resto de la pantalla y su botón queda marcado. **Waze y Maps nunca quedan juntos:** al abrir uno se cierra el otro, porque los dos usan el GPS y ocupan memoria. Spotify sigue atrás mientras suena; si no hay música, se cierra al pasar al mapa (con el permiso de Accesibilidad).
 - **Cerrar una app:** se toca la rayita del centro, arriba de la ventana, y después la cruz del menú que aparece. Queda a la vista la que estaba atrás. Es el menú de Samsung: Modo auto solo se entera y desmarca el botón (con el permiso de Accesibilidad).
+- **Si una app tapa la barra:** a veces Android la abre a todo el ancho. Modo auto la cierra y la vuelve a abrir en su lugar (con el permiso de Accesibilidad).
 - **Carteles de Android:** si aparece uno detrás de las apps, Modo auto las achica para que se pueda contestar y después las vuelve a abrir.
 - **Avisos, al pie de la barra:** la carita de la alerta de sueño, el parlante (rojo y tachado si no está conectado), internet y la batería (en ámbar si faltan) y los ajustes. Tocar cada uno abre lo suyo al lado de la barra.
 - **Límite de velocidad:** el número chico dentro del velocímetro. Si lo pasás, se pone rojo. Sale de OpenStreetMap, está guardado en la app (La Plata a San Pedro) y no necesita internet. Es orientativo: manda el cartel. Donde no hay dato, no aparece.
@@ -70,6 +71,8 @@ Para que se pueda elegir a la otra persona en **¿Quién maneja?**, su cuenta de
 Android no deja que una app cambie de usuario: Modo auto abre la lista en los ajustes y, con el permiso de Accesibilidad, toca el nombre y «Cambiar a…». A mano: en la barra, ajustes → **Cambiar de usuario**, o con la tablet bloqueada, deslizar desde arriba y tocar la carita.
 
 El Modo auto del que no se usa se apaga: suelta el GPS, la cámara y la memoria.
+
+**En una tablet de 2 GB va justo.** El otro usuario sigue ocupando memoria aunque no se use, y en la SM-T290 el Bluetooth se cayó varias veces al pasar de uno a otro, porque Android arranca uno por usuario. Se recupera solo, pero conviene cambiar con el auto quieto.
 
 ## Actualizar los límites de velocidad
 
@@ -127,7 +130,8 @@ Con la tablet conectada por cable, `./apps-tablet.sh quitar` saca las apps de `a
     adb shell settings put global navigation_bar_gesture_detail_type 0
     adb shell settings put global navigation_bar_gesture_hint 0
     adb shell cmd overlay enable-exclusive --category com.samsung.internal.systemui.navbar.sec_gestural_no_hint
-    # Siempre horizontal (si queda al revés en el soporte, 3 en vez de 1)
+    # Siempre horizontal (si queda al revés en el soporte, 3 en vez de 1). Modo auto también lo pide mientras anda,
+    # porque el ajuste se pierde al pasar de un usuario a otro
     adb shell settings put system accelerometer_rotation 0
     adb shell settings put system user_rotation 1
 

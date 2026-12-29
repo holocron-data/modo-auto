@@ -46,6 +46,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -60,6 +61,8 @@ public class Inicio extends Activity {
     private static final String[] NOMBRES = {"Waze", "Maps", "Spotify"};
     /** Lo que puede tardar la tablet en achicar las ventanas después de cambiar el color. */
     private static final long ACHICA_MS = 10_000;
+    /** Si vuelve a quedar mal, no insiste enseguida: sería cerrarla y abrirla sin parar. */
+    private static final long ACOMODAR_MS = 30_000;
     private static final long UN_MES_MS = 30L * 24 * 60 * 60 * 1000;
 
     /** Lo que tarda la tablet en volver a mostrar las ventanas después del bloqueo. */
@@ -94,6 +97,7 @@ public class Inicio extends Activity {
     private boolean aparecio;
     private final Runnable revisarCerradas = this::revisarCerradas;
     private long achicaHasta;
+    private long acomodaDesde;
     private final Runnable reponer = () -> {
         if (hasWindowFocus()) {
             reponerApps();
@@ -580,10 +584,29 @@ public class Inicio extends Activity {
     }
 
     /**
+     * A veces Android abre una app en una ventana del ancho de la pantalla y la barra no se puede tocar. No la deja mover:
+     * se cierra y se vuelve a abrir en su lugar.
+     */
+    private boolean acomodarSiTapa() {
+        String adelante = Cerrador.adelante();
+        if (!Arrays.asList(APPS).contains(adelante) || SystemClock.elapsedRealtime() < acomodaDesde
+                || bloqueo().isKeyguardLocked() || !Cerrador.tapaLaBarra(adelante)) {
+            return false;
+        }
+        Log.i("ModoAuto", "Tapa la barra: " + adelante);
+        acomodaDesde = SystemClock.elapsedRealtime() + ACOMODAR_MS;
+        Cerrador.cerrar(adelante, () -> abrirApp(adelante));
+        return true;
+    }
+
+    /**
      * Las apps se cierran tocando la rayita de arriba, y Android no avisa: si la elegida ya no está adelante, se la olvida
      * para que no quede marcada en la barra ni se vuelva a abrir.
      */
     private void revisarCerradas() {
+        if (acomodarSiTapa()) {
+            return;
+        }
         if (enPantalla == null || corridas || bloqueo().isKeyguardLocked() || SystemClock.elapsedRealtime() < achicaHasta
                 || Cuenta.abierta != null || Configuracion.abierta != null || Pregunta.abierta != null) {
             return;
@@ -605,7 +628,54 @@ public class Inicio extends Activity {
         }
     }
 
+    /**
+     * Waze y Maps hacen lo mismo y los dos usan el GPS: nunca quedan juntos. Spotify queda atrás solo si está sonando.
+     * Null si no hay ninguna que cerrar.
+     */
+    private String sobra(String paquete) {
+        String otroMapa = WAZE.equals(paquete) ? MAPS : MAPS.equals(paquete) ? WAZE : null;
+        if (ABIERTAS.contains(otroMapa)) {
+            return otroMapa;
+        }
+        return !SPOTIFY.equals(paquete) && ABIERTAS.contains(SPOTIFY) && SPOTIFY.equals(Cerrador.adelante())
+                && !audio().isMusicActive() ? SPOTIFY : null;
+    }
+
     private void abrirApp(String paquete) {
+        String sobra = Cerrador.puede() && !bloqueo().isKeyguardLocked() ? sobra(paquete) : null;
+        if (sobra == null) {
+            abrirSinCerrar(paquete);
+            return;
+        }
+        enPantalla = paquete;
+        aparecio = false;
+        ABIERTAS.remove(sobra);
+        guardarAbiertas();
+        dibujar();
+        if (!sobra.equals(Cerrador.adelante())) { // Android solo deja cerrar la de adelante.
+            abrir(getPackageManager().getLaunchIntentForPackage(sobra));
+        }
+        Cerrador.cerrar(sobra, () -> {
+            soltar(sobra);
+            if (paquete.equals(enPantalla)) { // Si no, mientras tanto tocaron otra.
+                abrirApp(paquete);
+            }
+        });
+    }
+
+    /** Con la ventana cerrada la app sigue en memoria: se la saca. Android recién lo permite unos segundos después. */
+    private void soltar(String app) {
+        if (WAZE.equals(app)) {
+            Avisos.apagarWaze();
+        }
+        hilo.postDelayed(() -> {
+            if (!ABIERTAS.contains(app)) {
+                ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).killBackgroundProcesses(app);
+            }
+        }, 4_000);
+    }
+
+    private void abrirSinCerrar(String paquete) {
         enPantalla = paquete;
         aparecio = false;
         ABIERTAS.remove(paquete);

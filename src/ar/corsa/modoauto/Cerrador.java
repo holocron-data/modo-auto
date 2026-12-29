@@ -25,6 +25,8 @@ import java.util.function.Predicate;
  */
 public class Cerrador extends AccessibilityService {
     private static final long MENU_MS = 400;
+    /** Con la tablet cargada el menú tarda, y volver a tocar la rayita lo cierra: conviene esperarlo. */
+    private static final int VUELTAS_MENU = 7;
     private static final long CIERRE_MS = 600;
     private static final int VUELTAS = 8;
     /** Al desbloquear o al cerrar una, las demás tardan en aparecer: se da por terminado recién a la tercera sin ver otra. */
@@ -72,6 +74,22 @@ public class Cerrador extends AccessibilityService {
         return null;
     }
 
+    /** La ventana libre de esa app está adelante y ocupa también el lugar de la barra. */
+    static boolean tapaLaBarra(String app) {
+        AccessibilityWindowInfo rayita = activo == null ? null : activo.rayitaDeAdelante();
+        if (rayita == null || rayita.getRoot() == null || !app.contentEquals(rayita.getRoot().getPackageName())) {
+            return false;
+        }
+        for (AccessibilityWindowInfo ventana : activo.getWindows()) {
+            AccessibilityNodeInfo raiz = ventana.getRoot();
+            if (raiz != null && app.contentEquals(raiz.getPackageName()) && !activo.esRayita(ventana)) {
+                return lugarDe(ventana).left
+                        < Costado.ANCHO_DP / 2 * activo.getResources().getDisplayMetrics().density;
+            }
+        }
+        return false;
+    }
+
     /** Si ya las está cerrando, espera a que termine. */
     static void cerrarTodas(Runnable despues) {
         activo.alTerminar.add(despues);
@@ -81,11 +99,50 @@ public class Cerrador extends AccessibilityService {
         }
     }
 
-    /** Las corre para que se vea lo que quedó atrás. */
+    /** Cierra solo esa, cuando quede adelante. Si ya se están cerrando todas, espera a que termine. */
+    static void cerrar(String app, Runnable despues) {
+        activo.alTerminar.add(despues);
+        if (!activo.trabajando) {
+            activo.trabajando = true;
+            activo.cerrarCuandoAparezca(app, VUELTAS);
+        }
+    }
+
+    private void cerrarCuandoAparezca(String app, int quedan) {
+        AccessibilityWindowInfo rayita = rayitaDeAdelante();
+        AccessibilityNodeInfo raiz = rayita == null ? null : rayita.getRoot();
+        if (raiz != null && app.contentEquals(raiz.getPackageName())) {
+            elegirEnLaDeAdelante(CERRAR, cerrada -> {
+                Log.i("ModoAuto", "Cerrar solo " + app + ": " + (cerrada != null));
+                if (cerrada == null && quedan > 0) { // El menú no llegó a abrirse.
+                    cerrarCuandoAparezca(app, Math.min(quedan - 1, 2));
+                } else {
+                    avisarQueTermino();
+                }
+            });
+        } else if (quedan > 0) {
+            hilo.postDelayed(() -> cerrarCuandoAparezca(app, quedan - 1), REINTENTO_MS);
+        } else {
+            Log.i("ModoAuto", "Cerrar solo " + app + ": no apareció");
+            avisarQueTermino();
+        }
+    }
+
+    private void avisarQueTermino() {
+        trabajando = false;
+        List<Runnable> pendientes = new ArrayList<>(alTerminar);
+        alTerminar.clear();
+        pendientes.forEach(Runnable::run);
+    }
+
+    /**
+     * Las corre para que se vea lo que quedó atrás. Si a la primera no hay ninguna adelante no insiste: lo nuevo ya se ve,
+     * y al cerrarlo se achicaría la app que lo pidió, por ejemplo en medio de un inicio de sesión.
+     */
     static void achicarTodas() {
         if (!activo.trabajando) {
             activo.trabajando = true;
-            activo.seguir(ACHICAR, VUELTAS, REINTENTOS);
+            activo.seguir(ACHICAR, VUELTAS, 0);
         }
     }
 
@@ -100,10 +157,7 @@ public class Cerrador extends AccessibilityService {
                 hilo.postDelayed(() -> seguir(boton, quedan, reintentos - 1), REINTENTO_MS);
                 return;
             }
-            trabajando = false;
-            List<Runnable> pendientes = new ArrayList<>(alTerminar);
-            alTerminar.clear();
-            pendientes.forEach(Runnable::run);
+            avisarQueTermino();
         });
     }
 
@@ -208,13 +262,19 @@ public class Cerrador extends AccessibilityService {
         AccessibilityNodeInfo raiz = rayita.getRoot();
         String app = raiz == null ? "" : String.valueOf(raiz.getPackageName());
         tocar(lugarDe(rayita));
+        tocarEnElMenu(app, cual, VUELTAS_MENU, despues);
+    }
+
+    private void tocarEnElMenu(String app, int cual, int quedan, Consumer<String> despues) {
         hilo.postDelayed(() -> {
             AccessibilityNodeInfo boton = botonDelMenu(app, cual);
-            if (boton == null || !boton.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            if (boton != null && boton.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                hilo.postDelayed(() -> despues.accept(app), CIERRE_MS);
+            } else if (quedan > 0) {
+                tocarEnElMenu(app, cual, quedan - 1, despues);
+            } else {
                 despues.accept(null);
-                return;
             }
-            hilo.postDelayed(() -> despues.accept(app), CIERRE_MS);
         }, MENU_MS);
     }
 
@@ -291,6 +351,7 @@ public class Cerrador extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         activo = this;
+        Vigia.arrancar(this); // Al actualizarse, o si Android la cerró, no espera a que toquen Inicio.
         Cargando.mudar(this);
         Inicio.redibujar();
     }
