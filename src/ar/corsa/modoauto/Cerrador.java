@@ -50,6 +50,10 @@ public class Cerrador extends AccessibilityService {
         return activo != null;
     }
 
+    static boolean trabajando() {
+        return activo != null && activo.trabajando;
+    }
+
     static boolean hayVentanas() {
         if (activo != null) {
             for (AccessibilityWindowInfo ventana : activo.getWindows()) {

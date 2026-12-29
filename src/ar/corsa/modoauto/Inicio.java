@@ -607,11 +607,19 @@ public class Inicio extends Activity {
         if (acomodarSiTapa()) {
             return;
         }
-        if (enPantalla == null || corridas || bloqueo().isKeyguardLocked() || SystemClock.elapsedRealtime() < achicaHasta
+        if (corridas || bloqueo().isKeyguardLocked() || SystemClock.elapsedRealtime() < achicaHasta
                 || Cuenta.abierta != null || Configuracion.abierta != null || Pregunta.abierta != null) {
             return;
         }
         String adelante = Cerrador.adelante();
+        if (laAbrioOtra(adelante)) {
+            Log.i("ModoAuto", "Abierta desde afuera: " + adelante);
+            abrirApp(adelante);
+            return;
+        }
+        if (enPantalla == null) {
+            return;
+        }
         if (enPantalla.equals(adelante)) {
             aparecio = true;
             Cargando.terminar();
@@ -628,13 +636,20 @@ public class Inicio extends Activity {
         }
     }
 
+    /** Por ejemplo, un enlace a un lugar abre Maps sin pasar por la barra. Mientras se cierran o se abren, no cuenta. */
+    private boolean laAbrioOtra(String adelante) {
+        return Arrays.asList(APPS).contains(adelante) && !ABIERTAS.contains(adelante)
+                && (enPantalla == null || aparecio) && !Cerrador.trabajando() && !Vigia.faltaConductor
+                && !ventanas(this).getBoolean(SOBRAN, false);
+    }
+
     /**
      * Waze y Maps hacen lo mismo y los dos usan el GPS: nunca quedan juntos. Spotify queda atrás solo si está sonando.
      * Null si no hay ninguna que cerrar.
      */
     private String sobra(String paquete) {
         String otroMapa = WAZE.equals(paquete) ? MAPS : MAPS.equals(paquete) ? WAZE : null;
-        if (ABIERTAS.contains(otroMapa)) {
+        if (otroMapa != null && (ABIERTAS.contains(otroMapa) || otroMapa.equals(Cerrador.adelante()))) {
             return otroMapa;
         }
         return !SPOTIFY.equals(paquete) && ABIERTAS.contains(SPOTIFY) && SPOTIFY.equals(Cerrador.adelante())
@@ -657,7 +672,12 @@ public class Inicio extends Activity {
         }
         Cerrador.cerrar(sobra, () -> {
             soltar(sobra);
-            if (paquete.equals(enPantalla)) { // Si no, mientras tanto tocaron otra.
+            if (!paquete.equals(enPantalla)) { // Mientras tanto tocaron otra.
+                return;
+            }
+            if (sobra.equals(Cerrador.adelante())) { // No se pudo cerrar: no insiste.
+                abrirSinCerrar(paquete);
+            } else {
                 abrirApp(paquete);
             }
         });
