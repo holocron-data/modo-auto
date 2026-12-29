@@ -8,8 +8,9 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Los accesos a los ajustes: claro u oscuro, los de la tablet y la actualización de las apps. */
+/** Los accesos a los ajustes: la cuenta de quien maneja, claro u oscuro, los de la tablet y la actualización de las apps. */
 public class Configuracion extends Activity {
     static Configuracion abierta;
 
@@ -35,6 +36,10 @@ public class Configuracion extends Activity {
             sumar(accesos, R.drawable.ic_cerrar, "Activar la cruz", v -> abrir(new Intent(
                     Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
+        sumar(accesos, R.drawable.ic_volante, "Cambiar de cuenta", v -> {
+            Cuenta.preguntar(this);
+            finish();
+        });
         // Samsung no deja que una app cambie el modo: se elige arriba de todo en esa pantalla y Modo auto lo sigue.
         sumar(accesos, oscuro ? R.drawable.ic_sol : R.drawable.ic_luna, oscuro ? "Pasar a claro" : "Pasar a oscuro",
                 v -> abrir(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
@@ -64,6 +69,11 @@ public class Configuracion extends Activity {
 
     private void sumar(LinearLayout fila, int icono, String nombre, View.OnClickListener alTocar) {
         LinearLayout boton = estilo.boton(icono, nombre, 64, 22, true);
+        TextView texto = (TextView) boton.getChildAt(1);
+        texto.setSingleLine(false);
+        texto.setLines(2); // Todos con dos renglones, para que los dibujos queden a la misma altura.
+        texto.setGravity(Gravity.CENTER_HORIZONTAL);
+        boton.setPadding(estilo.dp(10), 0, estilo.dp(10), 0);
         boton.setOnClickListener(alTocar);
         LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(0, -1, 1);
         lugar.setMarginStart(fila.getChildCount() > 0 ? estilo.dp(14) : 0);

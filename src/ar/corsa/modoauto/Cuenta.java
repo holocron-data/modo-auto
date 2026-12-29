@@ -11,8 +11,9 @@ import android.view.Gravity;
 import android.widget.TextView;
 
 /**
- * «¿Quién maneja?»: el selector de cuentas de Google, al empezar cada viaje. Muestra las de la tablet, con la última ya
- * marcada, y deja agregar otra. La clave se escribe en la pantalla de Google: Modo auto solo recibe el nombre de la cuenta.
+ * «¿Quién maneja?»: el selector de cuentas de Google, al empezar cada viaje o desde la configuración. Muestra las de la
+ * tablet, con la última ya marcada, y deja agregar otra. La clave se escribe en la pantalla de Google: Modo auto solo
+ * recibe el nombre de la cuenta.
  */
 public class Cuenta extends Activity {
     private static final int PEDIDO = 1;
@@ -54,9 +55,10 @@ public class Cuenta extends Activity {
         if (resultado == RESULT_OK && datos != null) {
             memoria(this).edit().putString("cuenta", datos.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)).apply();
         }
-        Vigia.faltaConductor = false;
-        Vigia.revisar();
-        Datos.UNICO.contarDesdeAhora();
+        if (Vigia.faltaConductor) { // Si no, la cambiaron desde la configuración: el viaje sigue igual.
+            Vigia.empezoElViaje();
+            Datos.UNICO.contarDesdeAhora();
+        }
         startActivity(Inicio.pedido(this));
         finish();
     }

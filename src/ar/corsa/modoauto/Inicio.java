@@ -374,7 +374,7 @@ public class Inicio extends Activity {
         sumarAlCostado(costado, R.drawable.ic_navegar, "Waze", WAZE, v -> abrirApp(WAZE));
         sumarAlCostado(costado, R.drawable.ic_mapa, "Maps", MAPS, v -> abrirApp(MAPS));
         sumarAlCostado(costado, R.drawable.ic_musica, "Spotify", SPOTIFY, v -> abrirApp(SPOTIFY));
-        sumarAlCostado(costado, R.drawable.ic_estacionar, "Estacioné", null, v -> Pregunta.abrir(this, false));
+        costado.addView(terminar(), lugarEnElCostado(1.6f));
 
         Carita carita = new Carita(this, estilo);
         int aire = estilo.dp(10);
@@ -398,14 +398,32 @@ public class Inicio extends Activity {
         boolean elegida = app != null && app.equals(enPantalla);
         ImageView boton = estilo.icono(icono, elegida ? Color.WHITE : estilo.tinta);
         boton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int aire = estilo.dp(11);
+        int aire = estilo.dp(9);
         boton.setPadding(aire, aire, aire, aire);
         boton.setBackground(estilo.tarjeta(elegida ? estilo.acento : estilo.superficie, 18));
         boton.setContentDescription(nombre);
         boton.setOnClickListener(alTocar);
-        LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(estilo.dp(112), 0, 1);
-        lugar.setMargins(0, estilo.dp(8), 0, 0);
-        costado.addView(boton, lugar);
+        costado.addView(boton, lugarEnElCostado(SPOTIFY.equals(app) ? 1.6f : 1));
+    }
+
+    private LinearLayout.LayoutParams lugarEnElCostado(float alto) {
+        LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(estilo.dp(112), 0, alto);
+        lugar.setMargins(0, estilo.dp(6), 0, 0);
+        return lugar;
+    }
+
+    /** Estacionar o terminar el viaje: un solo botón, porque los dos preguntan lo mismo y cierran todo. */
+    private View terminar() {
+        LinearLayout boton = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER);
+        boton.setBackground(estilo.tarjeta(estilo.superficie, 18));
+        boton.setContentDescription("Estacionar o terminar el viaje");
+        for (int icono : new int[] {R.drawable.ic_estacionar, R.drawable.ic_terminar}) {
+            LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(estilo.dp(28), estilo.dp(28));
+            lugar.setMargins(estilo.dp(8), 0, estilo.dp(8), 0);
+            boton.addView(estilo.icono(icono, estilo.tinta), lugar);
+        }
+        boton.setOnClickListener(v -> Pregunta.abrirAlTerminar(this));
+        return boton;
     }
 
     private View filaDeEstado(View... cuales) {

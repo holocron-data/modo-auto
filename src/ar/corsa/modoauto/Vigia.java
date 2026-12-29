@@ -55,6 +55,8 @@ public class Vigia extends Service implements Datos.Oyente {
     private static boolean inicioALaVista;
     /** Empezó un viaje y todavía no se sabe quién maneja. */
     static boolean faltaConductor;
+    /** El viaje se terminó a mano: al volver a abrir la tablet empieza otro, y se pregunta quién maneja. */
+    private static boolean terminado;
 
     private final BroadcastReceiver enchufe = new BroadcastReceiver() {
         @Override
@@ -238,6 +240,14 @@ public class Vigia extends Service implements Datos.Oyente {
         }
     }
 
+    /** Ya se sabe quién maneja. */
+    static void empezoElViaje() {
+        faltaConductor = false;
+        terminado = false;
+        Inicio.enPantalla = Inicio.WAZE;
+        revisar();
+    }
+
     /** Pausa la música, cierra las otras apps y bloquea la tablet. */
     static void cerrarTodo() {
         if (andando != null) {
@@ -246,6 +256,7 @@ public class Vigia extends Service implements Datos.Oyente {
     }
 
     private void cerrarApps() {
+        parada.termino();
         dejarDeMirar();
         pantallaPrendida(false);
         tecla(this, KeyEvent.KEYCODE_MEDIA_PAUSE);
@@ -264,6 +275,8 @@ public class Vigia extends Service implements Datos.Oyente {
         // Android solo deja cerrar lo que ya no está a la vista.
         reloj.postDelayed(() -> {
             matarApps();
+            terminado = true;
+            faltaConductor = true;
             Bloqueador.bloquear(this);
         }, 1_500);
         reloj.postDelayed(matar, 10_000); // Por si alguna tardó en soltar el GPS o la música.
@@ -380,7 +393,7 @@ public class Vigia extends Service implements Datos.Oyente {
         esperandoSalir = false;
         enViaje = false;
         pantallaPrendida(false);
-        faltaConductor = false;
+        faltaConductor = terminado;
         acomodar();
         tecla(this, KeyEvent.KEYCODE_MEDIA_PAUSE);
         // Waze mantiene la pantalla prendida y nada lo puede esconder: se apaga la tablet.

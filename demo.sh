@@ -25,10 +25,10 @@ echo "1. Sigue la última cuenta: se abre Waze"; input keyevent KEYCODE_BACK; sl
 echo "2. Acelera";                      andar 0 8 16 24 31 38 44 49 53 57 59
 echo "3. Se pasa del límite";           andar 63 67 71 74 74 74
 echo "4. Baja la velocidad";            andar 68 61 54 48 45 45
-echo "5. Spotify";                      input tap 100 535; sleep 4
-echo "6. Maps";                         input tap 100 440; sleep 4
+echo "5. Spotify";                      input tap 100 500; sleep 4
+echo "6. Maps";                         input tap 100 407; sleep 4
 echo "7. Vuelve a Waze";                input tap 100 330; sleep 4
-echo "8. Estacionar";                   andar 20 8 0; input tap 100 630; sleep 4
+echo "8. Estacionar";                   andar 20 8 0; input tap 100 616; sleep 4
 echo "9. Sí: manda el lugar, cierra todo y bloquea"; input tap 1018 408; sleep 10
 echo "Fin: ya podés cortar"; sleep 3
 detener
