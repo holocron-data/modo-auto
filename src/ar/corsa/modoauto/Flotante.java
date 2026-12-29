@@ -16,10 +16,11 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Una pieza sobre las otras apps. Un toque vuelve al inicio, tres proponen cerrarla y arrastrarla la cambia de lugar. */
+/** Una pieza sobre las otras apps. Un toque vuelve al inicio, tres proponen cerrarla y arrastrarla la cambia de lugar en esa app. */
 final class Flotante implements View.OnTouchListener {
     static final long ENTRE_TOQUES_MS = 400;
     private static final long ESPERA_MS = 350;
@@ -43,6 +44,10 @@ final class Flotante implements View.OnTouchListener {
     private int desdeX;
     private int desdeY;
     private boolean agarrada;
+    private boolean conDedo;
+    private final int deFabricaX;
+    private final int deFabricaY;
+    private String app;
     private final Runnable agarrar = () -> {
         agarrada = true;
         pieza.setAlpha(0.6f); // Señal de que ya se puede mover.
@@ -59,8 +64,30 @@ final class Flotante implements View.OnTouchListener {
         memoria = contexto.getSharedPreferences("posiciones", Context.MODE_PRIVATE);
         lugar = ventana(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         lugar.gravity = esquina;
-        lugar.x = memoria.getInt(nombre + "X", x);
-        lugar.y = memoria.getInt(nombre + "Y", y);
+        deFabricaX = x;
+        deFabricaY = y;
+        ubicar();
+    }
+
+    /** Va al lugar guardado para esa app; si ahí nunca la movieron, al general. Null: no se sabe qué app es. */
+    void ponerEn(String cual) {
+        if (conDedo || Objects.equals(app, cual)) {
+            return;
+        }
+        app = cual;
+        ubicar();
+        if (pieza != null) {
+            ventanas.updateViewLayout(pieza, lugar);
+        }
+    }
+
+    private void ubicar() {
+        lugar.x = memoria.getInt(clave("X"), memoria.getInt(nombre + "X", deFabricaX));
+        lugar.y = memoria.getInt(clave("Y"), memoria.getInt(nombre + "Y", deFabricaY));
+    }
+
+    private String clave(String eje) {
+        return nombre + eje + (app == null ? "" : ":" + app);
     }
 
     @SuppressWarnings("deprecation") // TYPE_PHONE: solo Android 7.
@@ -109,6 +136,7 @@ final class Flotante implements View.OnTouchListener {
             pieza.removeCallbacks(agarrar);
             pieza.removeCallbacks(decidir);
             toques = 0;
+            conDedo = false;
             ventanas.removeView(pieza);
             pieza = null;
         }
@@ -126,6 +154,7 @@ final class Flotante implements View.OnTouchListener {
                 desdeX = lugar.x;
                 desdeY = lugar.y;
                 agarrada = false;
+                conDedo = true;
                 ultimoToque = SystemClock.uptimeMillis();
                 vista.removeCallbacks(decidir);
                 vista.postDelayed(agarrar, ESPERA_MS);
@@ -146,9 +175,10 @@ final class Flotante implements View.OnTouchListener {
             case MotionEvent.ACTION_CANCEL:
                 vista.removeCallbacks(agarrar);
                 vista.setAlpha(1);
+                conDedo = false;
                 if (agarrada) {
                     toques = 0;
-                    memoria.edit().putInt(nombre + "X", lugar.x).putInt(nombre + "Y", lugar.y).apply();
+                    memoria.edit().putInt(clave("X"), lugar.x).putInt(clave("Y"), lugar.y).apply();
                 } else if (dedo.getActionMasked() == MotionEvent.ACTION_UP) {
                     contarToque(vista);
                 }

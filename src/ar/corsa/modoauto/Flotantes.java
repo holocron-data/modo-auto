@@ -12,11 +12,12 @@ import android.widget.LinearLayout;
 
 /**
  * El tacómetro y la cápsula sobre las otras apps. Tres toques sobre uno proponen cerrarlo; con algo cerrado,
- * tres toques en cualquier lado proponen mostrarlo. Al pasar por el inicio vuelven los dos.
+ * tres toques en cualquier lado proponen mostrarlo. Al pasar por el inicio vuelven los dos. Cada app tiene su lugar.
  */
 final class Flotantes {
     private static final int TOQUES = 3;
     private static final long PROPUESTA_MS = 6_000;
+    private static final long ENTRE_MIRADAS_MS = 500;
 
     private final Context contexto;
     private final WindowManager ventanas;
@@ -24,6 +25,8 @@ final class Flotantes {
     private final Estilo estilo;
     private final Flotante capsula;
     private final Flotante tacometro;
+    private final Adelante adelante;
+    private final Runnable seguirApp = this::seguirApp;
     private final Runnable retirarPropuesta = this::retirarPropuesta;
     private final Runnable proponerVolver = this::proponerVolver;
     private View propuesta;
@@ -36,6 +39,7 @@ final class Flotantes {
         ventanas = (WindowManager) contexto.getSystemService(Context.WINDOW_SERVICE);
         // Siempre oscuras: se leen igual sobre un mapa claro.
         estilo = new Estilo(contexto, true);
+        adelante = new Adelante(contexto);
         capsula = new Flotante(contexto, "capsula", Gravity.TOP | Gravity.CENTER_HORIZONTAL,
                 estilo.dp(25), estilo.dp(36), this::armarCapsula, pieza -> proponerCerrar(pieza, "la cápsula"));
         tacometro = new Flotante(contexto, "velocimetro", Gravity.TOP | Gravity.LEFT,
@@ -51,11 +55,22 @@ final class Flotantes {
     }
 
     void mostrar() {
+        seguirApp(); // Antes de dibujarlas, para que aparezcan ya en su lugar.
         capsula.mostrar();
         tacometro.mostrar();
     }
 
+    /** Se puede pasar de una app a otra sin volver al inicio, y Android no avisa: hay que mirar. */
+    private void seguirApp() {
+        reloj.removeCallbacks(seguirApp);
+        String app = adelante.app();
+        capsula.ponerEn(app);
+        tacometro.ponerEn(app);
+        reloj.postDelayed(seguirApp, ENTRE_MIRADAS_MS);
+    }
+
     void esconder() {
+        reloj.removeCallbacks(seguirApp);
         retirarPropuesta();
         dejarDeVigilar();
         capsula.esconder();

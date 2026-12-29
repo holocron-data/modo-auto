@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ar.corsa.modoauto"
-    android:versionCode="14"
-    android:versionName="3.2">
+    android:versionCode="15"
+    android:versionName="3.3">
 
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="30" />
 
@@ -26,12 +26,18 @@
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Desde Android 10, sin este permiso la app no puede abrirse sola al enchufar la tablet. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Saber qué app está adelante: el tacómetro y la cápsula tienen un lugar en cada una. Se da en Ajustes. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
     <queries>
         <package android:name="com.waze" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.spotify.music" />
         <package android:name="com.android.vending" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application

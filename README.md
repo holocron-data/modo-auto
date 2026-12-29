@@ -16,7 +16,7 @@ Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi)
 
 - **Enchufás la tablet:** se prende y pregunta **¿Quién maneja?** a pantalla completa, mientras Waze se carga atrás. Al contestar empieza a contar el viaje y aparece el inicio: hora, clima, localidad y botones grandes de Waze, Maps y Spotify.
 - **¿A dónde vamos?:** decís el destino y se abre en Waze. **Casa** usa la dirección guardada en Waze; el botón de al lado va directo a tu destino frecuente.
-- **Sobre las otras apps:** el velocímetro redondo y la cápsula con hora, clima, localidad, tiempo de viaje, internet y batería. Tocarlos vuelve al inicio; arrastrándolos se mueven, y recuerdan el lugar. Tres toques seguidos sobre uno proponen cerrarlo; con algo cerrado, tres toques en cualquier lado proponen mostrarlo. Al pasar por el inicio vuelven los dos. Con una ruta en marcha tapan parte del cartel de giros y del aviso de GPS de Waze.
+- **Sobre las otras apps:** el velocímetro redondo y la cápsula con hora, clima, localidad, tiempo de viaje, internet y batería. Tocarlos vuelve al inicio; arrastrándolos se mueven, y cada app recuerda su propio lugar: pueden ir en un lado en Waze y en otro en Spotify. Tres toques seguidos sobre uno proponen cerrarlo; con algo cerrado, tres toques en cualquier lado proponen mostrarlo. Al pasar por el inicio vuelven los dos. Con una ruta en marcha tapan parte del cartel de giros y del aviso de GPS de Waze.
 - **Límite de velocidad:** el número chico dentro del velocímetro. Si lo pasás, se pone rojo. Sale de OpenStreetMap, está guardado en la app (La Plata a San Pedro) y no necesita internet. Es orientativo: manda el cartel. Donde no hay dato, no aparece.
 - **Estacioné** (en el inicio, o el botón redondo de la cápsula, que pregunta antes): guarda el lugar y crea un evento en el Calendario de Google: con aviso si maneja el primero, con invitación si maneja el segundo. Después pausa la música, cierra Waze, Maps y Spotify y bloquea la tablet. También pregunta **¿Estás estacionando?** una vez por viaje, después de haber andado, a los 3 minutos quieto o al apagar el auto.
 - **Pantalla:** en viaje no se apaga sola. Si apretás bloquear, pregunta **¿Estás estacionando?** y espera la respuesta: con «Sí» manda el lugar; con «Sí» o «No» cierra todo y bloquea. Si apretás bloquear otra vez sin contestar, se apaga y no cierra nada.
@@ -51,9 +51,10 @@ La primera vez se crea `res/values/personal.xml` a partir de `personal.ejemplo.x
 2. Abrí Modo auto → ícono de ajustes → **Permitir que se abra sola**.
 3. Aceptá los permisos de ubicación, de calendario y de administrador del dispositivo (solo sirve para bloquear la pantalla; para desinstalar la app hay que sacarlo antes) y, en Ajustes → Aplicaciones → Modo auto → Permisos, elegí «Permitir siempre».
 4. Ajustes → Notificaciones → Acceso a notificaciones → Modo auto. Es solo para tocar «Apagar» en el aviso de Waze: con una ruta en marcha no se cierra de otra forma.
-5. Ajustes → Batería: sacá a Modo auto de las apps que Samsung pone en suspensión.
-6. Tocá el botón Inicio y elegí **Modo auto → Siempre**. Para volver atrás: Ajustes → Aplicaciones → Elegir aplicaciones predeterminadas.
-7. Ajustes → Pantalla → Tiempo de espera: 30 segundos.
+5. Ajustes → Aplicaciones → Acceso especial → Acceso a datos de uso → Modo auto. Es solo para saber qué app está adelante y poner el velocímetro y la cápsula en el lugar de esa app; no guarda ni manda nada. Sin este permiso anda igual, con un solo lugar para todas. Por cable: `adb shell appops set ar.corsa.modoauto GET_USAGE_STATS allow`.
+6. Ajustes → Batería: sacá a Modo auto de las apps que Samsung pone en suspensión.
+7. Tocá el botón Inicio y elegí **Modo auto → Siempre**. Para volver atrás: Ajustes → Aplicaciones → Elegir aplicaciones predeterminadas.
+8. Ajustes → Pantalla → Tiempo de espera: 30 segundos.
 
 ## Actualizar los límites de velocidad
 
