@@ -18,6 +18,9 @@ import android.widget.TextView;
 public class Cuenta extends Activity {
     private static final int PEDIDO = 1;
 
+    /** Hasta que se elija una o se cancele, nada la tiene que tapar. */
+    static Cuenta abierta;
+
     /** La de quien maneja, o null si nunca se eligió una. */
     static String elegida(Context contexto) {
         return memoria(contexto).getString("cuenta", null);
@@ -33,6 +36,7 @@ public class Cuenta extends Activity {
     @SuppressWarnings("deprecation") // startActivityForResult: el reemplazo es de una biblioteca que no se usa.
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        abierta = this;
         // La letra del selector es chica para el auto: la pregunta va también en grande, detrás.
         Estilo estilo = new Estilo(this, Estilo.esOscuro(this));
         TextView pregunta = estilo.texto("¿Quién maneja?", 44, estilo.tinta, Estilo.MEDIA);
@@ -51,6 +55,7 @@ public class Cuenta extends Activity {
     @Override
     protected void onActivityResult(int pedido, int resultado, Intent datos) {
         super.onActivityResult(pedido, resultado, datos);
+        abierta = null;
         // Si la cierra sin elegir, el viaje empieza igual con la última.
         if (resultado == RESULT_OK && datos != null) {
             memoria(this).edit().putString("cuenta", datos.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)).apply();
@@ -61,6 +66,14 @@ public class Cuenta extends Activity {
         }
         startActivity(Inicio.pedido(this));
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (abierta == this) {
+            abierta = null;
+        }
+        super.onDestroy();
     }
 
     private static SharedPreferences memoria(Context contexto) {

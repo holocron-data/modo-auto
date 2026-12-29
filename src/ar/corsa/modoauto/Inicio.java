@@ -2,6 +2,7 @@ package ar.corsa.modoauto;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
@@ -402,7 +403,12 @@ public class Inicio extends Activity {
         boton.setPadding(aire, aire, aire, aire);
         boton.setBackground(estilo.tarjeta(elegida ? estilo.acento : estilo.superficie, 18));
         boton.setContentDescription(nombre);
-        boton.setOnClickListener(alTocar);
+        boton.setOnClickListener(v -> {
+            if (Configuracion.abierta != null) {
+                Configuracion.abierta.finish();
+            }
+            alTocar.onClick(v);
+        });
         costado.addView(boton, lugarEnElCostado(SPOTIFY.equals(app) ? 1.6f : 1));
     }
 
@@ -577,6 +583,10 @@ public class Inicio extends Activity {
 
     /** El botón Inicio achica las ventanas a un globito que tapa la barra: se vuelven a abrir todas, la última arriba. */
     private void reponerApps() {
+        if (Cuenta.abierta != null && !bloqueo().isKeyguardLocked()) {
+            Cuenta.preguntar(this);
+            return;
+        }
         if (Vigia.faltaConductor || enPantalla == null || bloqueo().isKeyguardLocked()) {
             return;
         }
@@ -683,8 +693,24 @@ public class Inicio extends Activity {
     /** Se abrió, se cerró o se movió una: llegan muchos avisos juntos y alcanza con mirar después del último. */
     static void cambiaronVentanas() {
         if (abierto != null) {
+            Activity nuestra = Cuenta.abierta != null ? Cuenta.abierta : Configuracion.abierta;
+            if (nuestra != null && !nuestra.isFinishing() && Cerrador.adelanteHay(ABIERTAS)) {
+                abierto.traerAdelante(nuestra);
+            }
             abierto.hilo.removeCallbacks(abierto.mostrarCruz);
             abierto.hilo.postDelayed(abierto.mostrarCruz, 300);
+        }
+    }
+
+    /** Waze tarda unos segundos en cargar y se pone adelante solo: no tiene que tapar lo que se abrió mientras tanto. */
+    @SuppressWarnings("deprecation") // TaskInfo.id: el reemplazo pide Android 10.
+    private void traerAdelante(Activity nuestra) {
+        for (ActivityManager.AppTask ventana : ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getAppTasks()) {
+            // Solo la que está abierta: Android también guarda las ya cerradas, y al traerlas las vuelve a abrir.
+            if (ventana.getTaskInfo().id == nuestra.getTaskId()) {
+                Log.i("ModoAuto", "Vuelve adelante: " + nuestra.getClass().getSimpleName());
+                ventana.moveToFront();
+            }
         }
     }
 

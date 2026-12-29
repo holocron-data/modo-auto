@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -45,6 +46,19 @@ public class Cerrador extends AccessibilityService {
             for (AccessibilityWindowInfo ventana : activo.getWindows()) {
                 if (activo.esRayita(ventana)) {
                     return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Si la ventana de más adelante es de una de esas apps. */
+    static boolean adelanteHay(Collection<String> apps) {
+        if (activo != null) {
+            for (AccessibilityWindowInfo ventana : activo.getWindows()) {
+                AccessibilityNodeInfo raiz = ventana.getRoot();
+                if (ventana.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && raiz != null) {
+                    return apps.contains(String.valueOf(raiz.getPackageName()));
                 }
             }
         }
