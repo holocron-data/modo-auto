@@ -591,6 +591,7 @@ public class Inicio extends Activity {
         String adelante = Cerrador.adelante();
         if (enPantalla.equals(adelante)) {
             aparecio = true;
+            Cargando.terminar();
         } else if (aparecio && ABIERTAS.contains(adelante)) {
             ABIERTAS.remove(enPantalla);
             enPantalla = adelante;

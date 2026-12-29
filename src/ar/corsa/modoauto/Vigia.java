@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.UserManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
@@ -48,6 +49,8 @@ public class Vigia extends Service implements Datos.Oyente {
     private boolean esperandoSalir;
     private boolean enViaje;
     private boolean enUso = true;
+    /** Pasó a este usuario de la tablet: eso ya dice quién maneja. */
+    private boolean yaEligio;
     private Flotantes flotantes;
     private CartelVelocidad cartelVelocidad;
     private PowerManager.WakeLock prendida;
@@ -89,6 +92,7 @@ public class Vigia extends Service implements Datos.Oyente {
             if (!enUso) {
                 dejarElLugar();
             } else if (enchufada(contexto)) {
+                yaEligio = Cuenta.yaSeSabe(contexto);
                 empezarViaje();
             }
         }
@@ -305,6 +309,7 @@ public class Vigia extends Service implements Datos.Oyente {
 
     /** Suelta el GPS, la cámara y la memoria. Al volver empieza otro viaje. */
     private void dejarElLugar() {
+        Cargando.terminar();
         reloj.removeCallbacksAndMessages(null);
         esperandoSalir = false;
         enViaje = false;
@@ -375,6 +380,8 @@ public class Vigia extends Service implements Datos.Oyente {
             Inicio.enPantalla = Inicio.WAZE;
         }
         acomodar();
+        // La tablet siempre se prende en el usuario principal: si arranca en otro, es que recién pasaron a ese.
+        yaEligio = !((UserManager) getSystemService(USER_SERVICE)).isSystemUser() && Cuenta.yaSeSabe(this);
         taparConLaPregunta();
     }
 
@@ -427,7 +434,16 @@ public class Vigia extends Service implements Datos.Oyente {
 
     /** Con la tablet bloqueada, el inicio pide la clave y la pregunta sale al desbloquear. */
     private void taparConLaPregunta() {
-        if (faltaConductor && !Pregunta.bloqueada(this)) {
+        if (!faltaConductor || Pregunta.bloqueada(this)) {
+            return;
+        }
+        if (yaEligio) {
+            yaEligio = false;
+            Cargando.mostrar(this, 1);
+            empezoElViaje();
+            Datos.UNICO.contarDesdeAhora();
+            mostrarInicio();
+        } else {
             Cuenta.preguntar(this);
         }
     }

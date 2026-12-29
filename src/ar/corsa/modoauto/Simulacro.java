@@ -13,6 +13,10 @@ import android.location.LocationManager;
 public class Simulacro extends BroadcastReceiver {
     @Override
     public void onReceive(Context contexto, Intent pedido) {
+        if (pedido.getBooleanExtra("cargando", false)) {
+            Cargando.mostrar(contexto, 0);
+            return;
+        }
         if (!Datos.UNICO.enMarcha()) {
             return;
         }

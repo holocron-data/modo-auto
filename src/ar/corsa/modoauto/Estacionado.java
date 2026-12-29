@@ -41,6 +41,19 @@ final class Estacionado {
         return true;
     }
 
+    /** La cuenta de Google de este usuario de la tablet, si tiene una sola; si no, null. */
+    static String unicaCuenta(Context contexto) {
+        if (!conPermiso(contexto)) {
+            return null;
+        }
+        try (Cursor fila = contexto.getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,
+                new String[] {CalendarContract.Calendars.ACCOUNT_NAME},
+                CalendarContract.Calendars.ACCOUNT_TYPE + "=? AND " + CalendarContract.Calendars.IS_PRIMARY + "=1",
+                new String[] {GOOGLE}, null)) {
+            return fila != null && fila.getCount() == 1 && fila.moveToFirst() ? fila.getString(0) : null;
+        }
+    }
+
     /** Devuelve lo que hay que decirle a quien maneja. */
     static String guardar(Context contexto) {
         Location lugar = Datos.UNICO.ultima;

@@ -15,7 +15,7 @@ Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi)
 
 ## Qué hace
 
-- **Enchufás la tablet:** se prende, pide la clave si está bloqueada y pregunta **¿Quién maneja?** con el selector de cuentas de Google: muestra las de la tablet, con la última ya marcada, y deja agregar otra. Al aceptar empieza a contar el viaje y se abre Waze; al cancelar, sigue con la última. Se puede cambiar durante el viaje en los ajustes de la barra → **Cambiar de cuenta**. **Eliminar cuenta** abre las cuentas de la tablet, porque Android no deja que una app las borre: se quita de la tablet, no de Google. La cuenta define a qué calendario va el lugar del auto: **no cambia la sesión de Waze, Maps ni Spotify**, porque Android no deja que una app lo haga. Mientras el selector está abierto, ninguna app lo tapa: si Waze termina de cargar y se pone adelante, Modo auto lo trae de vuelta (con el permiso de Accesibilidad).
+- **Enchufás la tablet:** se prende, pide la clave si está bloqueada y pregunta **¿Quién maneja?** con el selector de cuentas de Google: muestra las de la tablet, con la última ya marcada, y deja agregar otra. Al aceptar empieza a contar el viaje y se abre Waze; al cancelar, sigue con la última. Se puede cambiar durante el viaje en los ajustes de la barra → **Cambiar de cuenta**. **Eliminar cuenta** abre las cuentas de la tablet, porque Android no deja que una app las borre: se quita de la tablet, no de Google. La cuenta define a qué calendario va el lugar del auto. **La sesión de Waze, Maps y Spotify no la puede cambiar una app**: para que cada persona abra las suyas, ver [Dos personas](#dos-personas-cada-una-con-sus-apps). Mientras el selector está abierto, ninguna app lo tapa: si Waze termina de cargar y se pone adelante, Modo auto lo trae de vuelta (con el permiso de Accesibilidad).
 - **La barra de la izquierda queda siempre a la vista:** hora, clima, localidad, tiempo de viaje y velocímetro; abajo, los botones de Waze, Maps y Spotify y el de **estacionar o terminar el viaje**. La app elegida ocupa el resto de la pantalla y su botón queda marcado. Las otras siguen andando atrás.
 - **Cerrar una app:** se toca la rayita del centro, arriba de la ventana, y después la cruz del menú que aparece. Queda a la vista la que estaba atrás. Es el menú de Samsung: Modo auto solo se entera y desmarca el botón (con el permiso de Accesibilidad).
 - **Carteles de Android:** si aparece uno detrás de las apps, Modo auto las achica para que se pueda contestar y después las vuelve a abrir.
@@ -36,7 +36,7 @@ El parlante se reconecta solo al prenderlo: Android no deja que una app común l
 
 - La cámara se usa solo en viaje y se procesa adentro de la tablet. No guarda ni manda imágenes.
 - La ubicación sale en tres casos: al clima (open-meteo.com) va la zona redondeada a unos 10 km; el nombre de la localidad lo resuelve el servicio de Google de la tablet; y al estacionar se crea el evento en tu calendario.
-- El permiso de Accesibilidad deja ver y tocar toda la pantalla, así que conviene saber para qué se usa: buscar las ventanas abiertas y tocar «Minimizar» o «Cerrar aplicación» en su menú. No lee el contenido de las apps, no guarda y no manda nada. Está todo en `Cerrador.java`, y se puede sacar cuando quieras.
+- El permiso de Accesibilidad deja ver y tocar toda la pantalla, así que conviene saber para qué se usa: buscar las ventanas abiertas y tocar «Minimizar» o «Cerrar aplicación» en su menú, y pasar al usuario de quien maneja tocando su nombre y «Cambiar a…» en los ajustes de la tablet. No lee el contenido de las apps, no guarda y no manda nada. Está todo en `Cerrador.java`, y se puede sacar cuando quieras.
 - De la cuenta de Google, Modo auto recibe solo el nombre (el mail) y lo guarda en la tablet. La clave se escribe en la pantalla de Google.
 - A MediaPipe se le saca la pieza que manda estadísticas de uso a Google.
 
@@ -56,14 +56,20 @@ Requiere Android 9 o más nuevo, de 64 bits. No hay que cargar nombres ni mails:
 3. Aceptá los permisos de ubicación, de calendario y de administrador del dispositivo (solo sirve para bloquear la pantalla; para desinstalar la app hay que sacarlo antes) y, en Ajustes → Aplicaciones → Modo auto → Permisos, elegí «Permitir siempre».
 4. Ajustes → Notificaciones → Acceso a notificaciones → Modo auto. Es solo para tocar «Apagar» en el aviso de Waze: con una ruta en marcha no se cierra de otra forma.
 5. Ajustes → Aplicaciones → Acceso especial → Acceso a datos de uso → Modo auto. Es solo para saber qué app está adelante cuando se abre a pantalla completa y poner el velocímetro y la cápsula en su lugar; no guarda ni manda nada. Sin este permiso anda igual, con un solo lugar para todas. Por cable: `adb shell appops set ar.corsa.modoauto GET_USAGE_STATS allow`.
-6. Ajustes → Accesibilidad → Servicios instalados → Modo auto. Es para saber qué app está adelante, para correr las apps cuando tapan un cartel de Android y para cerrarlas al estacionar: sin esto, Android las vuelve a abrir solas al desbloquear. Se saca en el mismo lugar.
+6. Ajustes → Accesibilidad → Servicios instalados → Modo auto. Es para saber qué app está adelante, para correr las apps cuando tapan un cartel de Android, para pasar al usuario de quien maneja y para cerrarlas al estacionar: sin esto, Android las vuelve a abrir solas al desbloquear. Se saca en el mismo lugar.
 7. Ajustes → Batería: sacá a Modo auto de las apps que Samsung pone en suspensión.
 8. Tocá el botón Inicio y elegí **Modo auto → Siempre**. Para volver atrás: Ajustes → Aplicaciones → Elegir aplicaciones predeterminadas.
 9. Ajustes → Pantalla → Tiempo de espera: 30 segundos.
 
 ## Dos personas, cada una con sus apps
 
-Para que cada una tenga su propio Waze, Maps y Spotify hacen falta dos usuarios de Android (si la tablet los permite): se crean en Ajustes → Cuentas → Usuarios. Modo auto se instala y se configura en los dos. En la barra, ajustes → **Cambiar de usuario** abre la lista. Con la tablet bloqueada: deslizar desde arriba y tocar la carita. El Modo auto del que no se usa se apaga: suelta el GPS, la cámara y la memoria.
+Para que cada una tenga su propio Waze, Maps y Spotify hacen falta dos usuarios de Android (si la tablet los permite): se crean en Ajustes → Cuentas → Usuarios. Modo auto se instala y se configura en los dos.
+
+Para que se pueda elegir a la otra persona en **¿Quién maneja?**, su cuenta de Google también tiene que estar en ese usuario. Al elegirla, Modo auto pasa solo al usuario de ella y abre sus apps, con una pantalla de carga en el medio. Si tiene clave, se la pide Android. Reconoce al usuario comparando su nombre con el mail (`Usuarios.java`): conviene ponerle el mismo nombre o apellido. Si ninguno coincide, sigue en el que está. Del otro lado no vuelve a preguntar, salvo que ese usuario tenga varias cuentas y todavía ninguna elegida.
+
+Android no deja que una app cambie de usuario: Modo auto abre la lista en los ajustes y, con el permiso de Accesibilidad, toca el nombre y «Cambiar a…». A mano: en la barra, ajustes → **Cambiar de usuario**, o con la tablet bloqueada, deslizar desde arriba y tocar la carita.
+
+El Modo auto del que no se usa se apaga: suelta el GPS, la cámara y la memoria.
 
 ## Actualizar los límites de velocidad
 
@@ -101,7 +107,7 @@ La **carita** (en la barra) es verde si te ve, gris si no y roja mientras suena.
 
 **Embotellamiento.** A los 3 minutos quieto, si la cámara ve al conductor no pregunta «¿Estás estacionando?»; pregunta cuando deja de verlo 8 segundos. Está probado en la Mac con casos simulados, todavía no en la calle.
 
-La lógica está en `Cabeceo.java` y `Asiento.java`; `./pruebas/probar.sh` la prueba en la Mac. `adb shell am start -n ar.corsa.modoauto/.Camara` muestra lo que ve la cámara y los números. En viaje, `adb shell am broadcast -n ar.corsa.modoauto/.Simulacro --ez sueno true` muestra la alerta sin sonido.
+La lógica está en `Cabeceo.java` y `Asiento.java`; `./pruebas/probar.sh` la prueba en la Mac. `adb shell am start -n ar.corsa.modoauto/.Camara` muestra lo que ve la cámara y los números. En viaje, `adb shell am broadcast -n ar.corsa.modoauto/.Simulacro --ez sueno true` muestra la alerta sin sonido, y con `--ez cargando true`, la pantalla de carga.
 
 ## Sin asistente
 

@@ -2,6 +2,8 @@ package ar.corsa.modoauto;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Handler;
@@ -14,10 +16,12 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Cierra o achica las ventanas de las otras apps como lo haría una mano: toca la rayita de arriba y después el botón.
- * Android no deja hacerlo de otra forma. Solo busca esos botones: no lee el contenido de las apps.
+ * También pasa de un usuario de la tablet a otro desde los ajustes. Android no deja hacerlo de otra forma. Solo busca
+ * esos botones: no lee el contenido de las apps.
  */
 public class Cerrador extends AccessibilityService {
     private static final long MENU_MS = 400;
@@ -29,6 +33,10 @@ public class Cerrador extends AccessibilityService {
     /** Lugar en el menú, contando desde el final: achicar, agrandar, cerrar. */
     private static final int CERRAR = 1;
     private static final int ACHICAR = 3;
+
+    private static final String AJUSTES = "com.android.settings";
+    private static final int VUELTAS_AJUSTES = 25;
+    private static final long VUELTA_AJUSTES_MS = 300;
 
     private static Cerrador activo;
 
@@ -97,6 +105,98 @@ public class Cerrador extends AccessibilityService {
             alTerminar.clear();
             pendientes.forEach(Runnable::run);
         });
+    }
+
+    static void taparConCargando() {
+        Cargando.mostrar(activo, 0);
+    }
+
+    enum Pase { HECHO, NO_TIENE, NO_SE_PUDO }
+
+    /**
+     * Pasa al usuario de la tablet que es dueño de esa cuenta, tocando su nombre y «Cambiar a…» en los ajustes, que ya
+     * tienen que estar abiertos en la lista de usuarios. Los dos textos tienen que coincidir enteros: no toca otra cosa.
+     */
+    static void pasarAlDe(String mail, Consumer<Pase> despues) {
+        String propio = activo.textoDeAjustes("user_you");
+        String cambiar = activo.textoDeAjustes("user_switch_to_user");
+        if (propio == null || cambiar == null) {
+            despues.accept(Pase.NO_SE_PUDO);
+            return;
+        }
+        activo.esperar(textos -> textos.stream().anyMatch(t -> Usuarios.esPropio(t, propio)), VUELTAS_AJUSTES, lista -> {
+            String nombre = lista == null ? null : Usuarios.deQuien(mail, lista, propio);
+            if (nombre == null) {
+                despues.accept(lista == null ? Pase.NO_SE_PUDO : Pase.NO_TIENE);
+                return;
+            }
+            String boton = cambiar.replace("%s", nombre).replace("%1$s", nombre);
+            activo.tocarEnAjustes(nombre);
+            activo.esperar(textos -> textos.contains(boton), VUELTAS_AJUSTES, detalle -> despues.accept(
+                    detalle != null && activo.tocarEnAjustes(boton) ? Pase.HECHO : Pase.NO_SE_PUDO));
+        });
+    }
+
+    /** Lo que muestran los ajustes cuando se cumple, o null si no pasa a tiempo. */
+    private void esperar(Predicate<List<String>> listo, int quedan, Consumer<List<String>> despues) {
+        List<String> textos = new ArrayList<>();
+        for (AccessibilityNodeInfo nodo : textosDeAjustes()) {
+            textos.add(nodo.getText().toString());
+        }
+        if (listo.test(textos)) {
+            despues.accept(textos);
+        } else if (quedan == 0) {
+            despues.accept(null);
+        } else {
+            hilo.postDelayed(() -> esperar(listo, quedan - 1, despues), VUELTA_AJUSTES_MS);
+        }
+    }
+
+    private boolean tocarEnAjustes(String texto) {
+        for (AccessibilityNodeInfo nodo : textosDeAjustes()) {
+            if (texto.contentEquals(nodo.getText())) {
+                AccessibilityNodeInfo renglon = nodo;
+                while (renglon != null && !renglon.isClickable()) {
+                    renglon = renglon.getParent();
+                }
+                return renglon != null && renglon.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
+        }
+        return false;
+    }
+
+    private List<AccessibilityNodeInfo> textosDeAjustes() {
+        List<AccessibilityNodeInfo> textos = new ArrayList<>();
+        for (AccessibilityWindowInfo ventana : getWindows()) {
+            AccessibilityNodeInfo raiz = ventana.getRoot();
+            if (raiz != null && AJUSTES.contentEquals(raiz.getPackageName())) {
+                juntarTextos(raiz, textos);
+            }
+        }
+        return textos;
+    }
+
+    private static void juntarTextos(AccessibilityNodeInfo nodo, List<AccessibilityNodeInfo> textos) {
+        if (nodo.getText() != null) {
+            textos.add(nodo);
+        }
+        for (int i = 0; i < nodo.getChildCount(); i++) {
+            AccessibilityNodeInfo hijo = nodo.getChild(i);
+            if (hijo != null) {
+                juntarTextos(hijo, textos);
+            }
+        }
+    }
+
+    /** El texto tal como lo escribe esta tablet, en su idioma. */
+    private String textoDeAjustes(String cual) {
+        try {
+            Resources ajustes = getPackageManager().getResourcesForApplication(AJUSTES);
+            int numero = ajustes.getIdentifier(cual, "string", AJUSTES);
+            return numero == 0 ? null : ajustes.getString(numero);
+        } catch (PackageManager.NameNotFoundException falta) {
+            return null;
+        }
     }
 
     private void elegirEnLaDeAdelante(int cual, Consumer<String> despues) {
@@ -191,11 +291,13 @@ public class Cerrador extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         activo = this;
+        Cargando.mudar(this);
         Inicio.redibujar();
     }
 
     @Override
     public void onDestroy() {
+        Cargando.terminar();
         activo = null;
         super.onDestroy();
     }
