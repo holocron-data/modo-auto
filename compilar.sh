@@ -5,7 +5,6 @@ cd "${0:A:h}"
 export JAVA_HOME="$PWD/herramientas/jdk/Contents/Home"
 export PATH="$JAVA_HOME/bin:$PATH"
 BT=$(echo herramientas/build-tools/*(/)); JAR=$(echo herramientas/plataforma/*/android.jar)
-[[ -f res/values/personal.xml ]] || cp personal.ejemplo.xml res/values/personal.xml
 rm -rf armado && mkdir -p armado/clases armado/dex
 "$BT/aapt2" compile --dir res -o armado/res.zip
 "$BT/aapt2" link -I "$JAR" -A assets --manifest AndroidManifest.xml --java armado/gen -o armado/base.apk armado/res.zip

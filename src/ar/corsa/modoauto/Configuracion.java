@@ -11,11 +11,14 @@ import android.widget.LinearLayout;
 
 /** Los accesos a los ajustes: claro u oscuro, los de la tablet y la actualización de las apps. */
 public class Configuracion extends Activity {
+    static Configuracion abierta;
+
     private Estilo estilo;
 
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        abierta = this;
         boolean oscuro = Estilo.esOscuro(this);
         estilo = new Estilo(this, oscuro);
         LinearLayout todo = estilo.caja(LinearLayout.VERTICAL, Gravity.CENTER);
@@ -28,6 +31,10 @@ public class Configuracion extends Activity {
             sumar(accesos, R.drawable.ic_candado, "Permitir que se abra sola", v -> abrir(new Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
         }
+        if (!Cerrador.puede()) {
+            sumar(accesos, R.drawable.ic_cerrar, "Activar la cruz", v -> abrir(new Intent(
+                    Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        }
         // Samsung no deja que una app cambie el modo: se elige arriba de todo en esa pantalla y Modo auto lo sigue.
         sumar(accesos, oscuro ? R.drawable.ic_sol : R.drawable.ic_luna, oscuro ? "Pasar a claro" : "Pasar a oscuro",
                 v -> abrir(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
@@ -36,6 +43,14 @@ public class Configuracion extends Activity {
                 v -> abrir(getPackageManager().getLaunchIntentForPackage("com.android.vending")));
         todo.addView(accesos, new LinearLayout.LayoutParams(-1, estilo.dp(260)));
         setContentView(todo);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (abierta == this) {
+            abierta = null;
+        }
+        super.onDestroy();
     }
 
     /** Si el botón Inicio la achica, que no quede de globito. */

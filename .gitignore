@@ -6,6 +6,5 @@ assets/pose_landmarker_lite.task
 *.apk
 *.idsig
 # Propio de cada uno: nunca subir
-res/values/personal.xml
 clave-local.jks
 .DS_Store

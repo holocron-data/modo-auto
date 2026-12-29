@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -33,13 +34,12 @@ public class Pregunta extends Activity {
     private LinearLayout caja;
 
     static void abrir(Context contexto, boolean guardarYa) {
-        // En una ventana, como las apps: si no, queda atrás de ellas.
-        contexto.startActivity(pedido(contexto).putExtra(GUARDAR_YA, guardarYa),
-                bloqueada(contexto) ? null : Costado.alLado(contexto));
+        // En una ventana, como las apps: si no, queda atrás. Waze, con una ruta, se ve también con la tablet bloqueada.
+        contexto.startActivity(pedido(contexto).putExtra(GUARDAR_YA, guardarYa), Costado.alLado(contexto));
     }
 
     static void abrirPorBloqueo(Context contexto) {
-        contexto.startActivity(pedido(contexto).putExtra(POR_BLOQUEO, true));
+        contexto.startActivity(pedido(contexto).putExtra(POR_BLOQUEO, true), Costado.alLado(contexto));
     }
 
     static boolean bloqueada(Context contexto) {
@@ -64,7 +64,11 @@ public class Pregunta extends Activity {
         caja = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER_VERTICAL);
         caja.setBackground(estilo.tarjeta(estilo.superficie, 28));
         caja.setPadding(estilo.dp(32), estilo.dp(20), estilo.dp(20), estilo.dp(20));
-        setContentView(caja);
+        // La ventana ocupa todo su lugar y la caja va en el medio: si se ajusta a la caja, Samsung a veces la muestra cortada.
+        FrameLayout marco = new FrameLayout(this);
+        marco.addView(caja, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        setContentView(marco);
+        getWindow().setLayout(-1, -1);
         if (getIntent().getBooleanExtra(GUARDAR_YA, false)) {
             guardar();
             return;

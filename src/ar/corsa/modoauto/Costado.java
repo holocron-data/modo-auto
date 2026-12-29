@@ -20,6 +20,10 @@ import android.widget.TextView;
  */
 final class Costado extends LinearLayout implements Datos.Oyente {
     static final float ANCHO_DP = 150;
+    /** Dónde empieza la app: la franja de arriba es para la cruz que la cierra. */
+    static final float ARRIBA_DP = 34;
+    /** Samsung no deja poner una ventana más arriba: ahí va su rayita. */
+    private static final float ARRIBA_MINIMO_DP = 24;
     /** Aire abajo y a la derecha, para que se vea entero el marco de la app. */
     private static final float MARGEN_DP = 10;
     /** ActivityOptions no tiene un método público para pedir una ventana libre: se le pasa el dato a mano. */
@@ -67,16 +71,16 @@ final class Costado extends LinearLayout implements Datos.Oyente {
 
     /** Cómo abrir una app para que ocupe lo que deja la barra. Null: esta tablet solo las abre en pantalla completa. */
     static Bundle alLado(Context contexto) {
-        return ventana(contexto, ANCHO_DP, MARGEN_DP);
+        return ventana(contexto, ANCHO_DP, ARRIBA_DP, MARGEN_DP);
     }
 
     /** Encima de todo, barra incluida. */
     static Bundle completa(Context contexto) {
-        return ventana(contexto, 0, 0);
+        return ventana(contexto, 0, ARRIBA_MINIMO_DP, 0);
     }
 
     @SuppressWarnings("deprecation") // getDefaultDisplay: el reemplazo pide Android 11.
-    private static Bundle ventana(Context contexto, float izquierda, float aire) {
+    private static Bundle ventana(Context contexto, float izquierda, float arriba, float aire) {
         if (!contexto.getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)) {
             return null;
         }
@@ -87,7 +91,7 @@ final class Costado extends LinearLayout implements Datos.Oyente {
         float densidad = contexto.getResources().getDisplayMetrics().density;
         int margen = Math.round(aire * densidad);
         Bundle opciones = ActivityOptions.makeBasic()
-                .setLaunchBounds(new Rect(Math.round(izquierda * densidad), Math.round(24 * densidad), ancho - margen, alto - margen))
+                .setLaunchBounds(new Rect(Math.round(izquierda * densidad), Math.round(arriba * densidad), ancho - margen, alto - margen))
                 .toBundle();
         opciones.putInt(MODO, VENTANA_LIBRE);
         return opciones;

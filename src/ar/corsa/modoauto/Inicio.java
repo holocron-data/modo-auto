@@ -11,11 +11,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
-import android.content.res.ColorStateList;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -31,10 +33,12 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -57,6 +61,11 @@ public class Inicio extends Activity {
     private static final long ACHICA_MS = 10_000;
     private static final long UN_MES_MS = 30L * 24 * 60 * 60 * 1000;
 
+    /** Lo que tarda la tablet en volver a mostrar las ventanas después del bloqueo. */
+    private static final long DESPERTAR_MS = 800;
+    private static final String ABRIR = "abrir";
+    private static final String SOBRAN = "sobran";
+
     private static final int PEDIDO_UBICACION = 2;
     private static final int PEDIDO_CALENDARIO = 3;
     private static final int PEDIDO_CAMARA = 13;
@@ -70,6 +79,22 @@ public class Inicio extends Activity {
     private boolean hayInternet;
     private boolean permisosPedidos;
     private boolean oscuro;
+    /** Las apps se achicaron para que se vea un cartel: cuando se conteste, vuelven. */
+    private boolean corridas;
+    private final Runnable mostrarCartel = () -> {
+        if (!bloqueo().isKeyguardLocked() && Cerrador.hayVentanas()) {
+            corridas = true;
+            Cerrador.achicarTodas();
+        }
+    };
+    /** En cada viaje se pide sola una vez; después, tocando la pantalla. */
+    private boolean clavePedida;
+    private ImageView cruz;
+    private final Runnable mostrarCruz = () -> {
+        if (cruz != null) {
+            cruz.setVisibility(Configuracion.abierta != null || Cerrador.hayVentanas() ? View.VISIBLE : View.INVISIBLE);
+        }
+    };
     private long achicaHasta;
     private final Runnable reponer = () -> {
         if (hasWindowFocus()) {
@@ -78,6 +103,7 @@ public class Inicio extends Activity {
     };
     /** La app que va al lado de la barra; null si no hay ninguna. */
     static String enPantalla;
+    private static Inicio abierto;
     /** Las que quedaron en una ventana, de la más vieja a la última. Se guarda: las ventanas siguen si Modo auto se reinicia. */
     private static final Set<String> ABIERTAS = new LinkedHashSet<>();
 
@@ -121,7 +147,7 @@ public class Inicio extends Activity {
 
     /** Igual al del botón Inicio: así hay una sola pantalla de inicio y no dos. */
     static Intent pedido(Context contexto) {
-        return new Intent(contexto, Inicio.class).setAction(Intent.ACTION_MAIN)
+        return new Intent(contexto, Inicio.class).setAction(Intent.ACTION_MAIN).putExtra(ABRIR, true)
                 .addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
@@ -134,6 +160,7 @@ public class Inicio extends Activity {
         raiz = new LinearLayout(this);
         setContentView(raiz);
         Collections.addAll(ABIERTAS, TextUtils.split(ventanas(this).getString("abiertas", ""), ","));
+        abierto = this;
         Vigia.arrancar(this);
         ponerFondoLiso();
     }
@@ -194,7 +221,24 @@ public class Inicio extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        hilo.removeCallbacks(mostrarCartel);
+        if (!Vigia.faltaConductor) {
+            clavePedida = false;
+        } else if (!clavePedida && bloqueo().isKeyguardLocked()) {
+            pedirClave();
+        }
+        if (corridas) {
+            corridas = false;
+            reponerSiQuedoSolo();
+        }
         Vigia.arrancar(this);
+    }
+
+    /** Las ventanas al lado de la barra no la pausan: esto es un cartel de Android, que queda escondido detrás de ellas. */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        hilo.postDelayed(mostrarCartel, 700);
     }
 
     /** Al pasar de claro a oscuro, o al revés, la tablet achica las ventanas igual que el botón Inicio. */
@@ -219,11 +263,16 @@ public class Inicio extends Activity {
     protected void onNewIntent(Intent pedido) {
         super.onNewIntent(pedido);
         dibujar();
-        reponerApps();
+        if (pedido.getBooleanExtra(ABRIR, false)) {
+            reponerApps();
+        } else {
+            reponerSiQuedoSolo(); // Fue el botón Inicio: si hay un cartel de Android adelante, no se lo tapa.
+        }
     }
 
     @Override
     protected void onStop() {
+        hilo.removeCallbacks(mostrarCartel);
         Vigia.inicioVisible(false);
         unregisterReceiver(bateria);
         audio().unregisterAudioDeviceCallback(salidas);
@@ -258,16 +307,64 @@ public class Inicio extends Activity {
         estilo = new Estilo(this, oscuro);
         raiz.removeAllViews();
         raiz.setBackgroundColor(estilo.fondo);
-        View costado = costado(); // Aunque no se vea: ahí se anotan los avisos de batería y red.
-        if (Vigia.faltaConductor) {
-            raiz.addView(Quien.pregunta(this, estilo, this::empezar), new LinearLayout.LayoutParams(-1, -1));
-        } else {
-            raiz.addView(costado, new LinearLayout.LayoutParams(estilo.dp(Costado.ANCHO_DP), -1));
-            raiz.addView(resto(), new LinearLayout.LayoutParams(0, -1, 1));
-        }
+        LinearLayout todo = estilo.caja(LinearLayout.HORIZONTAL, Gravity.NO_GRAVITY);
+        todo.addView(costado(), new LinearLayout.LayoutParams(estilo.dp(Costado.ANCHO_DP), -1));
+        todo.addView(resto(), new LinearLayout.LayoutParams(0, -1, 1));
         mostrarParlante();
         mostrarInternet();
         mostrarCarga(registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+        View vista = bloqueo().isKeyguardLocked() ? bloqueada(todo) : Vigia.faltaConductor ? quienManeja() : todo;
+        raiz.addView(vista, new LinearLayout.LayoutParams(-1, -1));
+    }
+
+    /** El inicio borroso y un candado grande: un toque en cualquier parte pide la clave. */
+    private View bloqueada(View todo) {
+        FrameLayout capas = new FrameLayout(this);
+        ImageView borroso = new ImageView(this);
+        borroso.setScaleType(ImageView.ScaleType.FIT_XY);
+        borroso.setImageBitmap(borrosa(todo));
+        borroso.setColorFilter(oscuro ? 0x66000000 : 0x33000000, PorterDuff.Mode.SRC_ATOP);
+        capas.addView(borroso, new FrameLayout.LayoutParams(-1, -1));
+
+        ImageView candado = estilo.icono(R.drawable.ic_candado, estilo.tinta);
+        candado.setBackground(estilo.tarjeta(estilo.superficie, 100));
+        int aire = estilo.dp(44);
+        candado.setPadding(aire, aire, aire, aire);
+        capas.addView(candado, new FrameLayout.LayoutParams(estilo.dp(200), estilo.dp(200), Gravity.CENTER));
+        capas.setContentDescription("Tablet bloqueada. Tocá para desbloquear");
+        candado.setOnClickListener(v -> pedirClave());
+        capas.setOnClickListener(v -> pedirClave());
+        return capas;
+    }
+
+    /** Achicarla y agrandarla de a poco la desenfoca. Android 11 no trae otra forma. */
+    private Bitmap borrosa(View vista) {
+        DisplayMetrics pantalla = getResources().getDisplayMetrics();
+        int ancho = Math.max(pantalla.widthPixels, pantalla.heightPixels);
+        int alto = Math.min(pantalla.widthPixels, pantalla.heightPixels);
+        vista.measure(View.MeasureSpec.makeMeasureSpec(ancho, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(alto, View.MeasureSpec.EXACTLY));
+        vista.layout(0, 0, ancho, alto);
+        Bitmap imagen = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888);
+        imagen.eraseColor(estilo.fondo);
+        vista.draw(new Canvas(imagen));
+        for (int parte : new int[] {2, 4, 8, 16, 32, 16, 8, 4}) {
+            imagen = Bitmap.createScaledBitmap(imagen, ancho / parte, alto / parte, true);
+        }
+        return imagen;
+    }
+
+    /** Lo que queda detrás del selector de cuentas, y la forma de volver a abrirlo. */
+    private View quienManeja() {
+        View boton = estilo.boton(R.drawable.ic_volante, "¿Quién maneja?", 120, 44, true);
+        boton.setOnClickListener(v -> Cuenta.preguntar(this));
+        return boton;
+    }
+
+    /** Al desbloquearse, Vigia vuelve a dibujar esta pantalla y, si falta, pregunta quién maneja. */
+    private void pedirClave() {
+        clavePedida = true;
+        conTabletDesbloqueada(() -> { });
     }
 
     /** Siempre a la vista: los datos arriba, las apps en el medio y los indicadores abajo. */
@@ -323,27 +420,36 @@ public class Inicio extends Activity {
     private View resto() {
         LinearLayout resto = estilo.caja(LinearLayout.VERTICAL, Gravity.CENTER);
         int margen = estilo.dp(18);
-        resto.setPadding(0, margen, margen, margen);
+        resto.setPadding(estilo.dp(8), 0, margen, margen);
+        resto.addView(franja(), new LinearLayout.LayoutParams(-1, estilo.dp(Costado.ARRIBA_DP)));
         LinearLayout avisos = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER_VERTICAL | Gravity.END);
-        if (bloqueo().isKeyguardLocked()) {
-            sumarCandado(avisos);
-        }
         sumarActualizacion(avisos);
         if (avisos.getChildCount() > 0) {
             avisos.setPadding(0, 0, 0, estilo.dp(12));
             resto.addView(avisos, new LinearLayout.LayoutParams(-1, -2));
         }
-        resto.addView(aplicaciones(), new LinearLayout.LayoutParams(-1, 0, 1));
+        // Un poco más abajo que las ventanas, para que no asome por arriba cuando hay una app abierta.
+        LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(-1, 0, 1);
+        lugar.setMargins(0, estilo.dp(10), 0, 0);
+        resto.addView(aplicaciones(), lugar);
         return resto;
     }
 
-    /** Esta pantalla se ve también encima del bloqueo, y ahí Android no deja usar los gestos para llegar al PIN. */
-    private void sumarCandado(LinearLayout fila) {
-        TextView candado = estado(R.drawable.ic_candado, v -> conTabletDesbloqueada(this::dibujar));
-        pintar(candado, false, "Desbloquear", "Tablet bloqueada");
-        LinearLayout.LayoutParams lugar = new LinearLayout.LayoutParams(-2, estilo.dp(48));
-        lugar.setMarginEnd(estilo.dp(8));
-        fila.addView(candado, lugar);
+    /** Lo que queda libre arriba de la app, con la cruz a la derecha. */
+    private View franja() {
+        LinearLayout franja = estilo.caja(LinearLayout.HORIZONTAL, Gravity.END);
+        cruz = null;
+        if (Cerrador.puede()) {
+            cruz = estilo.icono(R.drawable.ic_cerrar, estilo.tinta);
+            cruz.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int aire = estilo.dp(6);
+            cruz.setPadding(aire, aire, aire, aire);
+            cruz.setContentDescription("Cerrar la app");
+            cruz.setOnClickListener(v -> cerrarLaDeAdelante());
+            franja.addView(cruz, new LinearLayout.LayoutParams(estilo.dp(72), -1));
+            mostrarCruz.run();
+        }
+        return franja;
     }
 
     /**
@@ -451,17 +557,6 @@ public class Inicio extends Activity {
 
     // --- Acciones ---
 
-    /** Ya se sabe quién maneja. */
-    private void empezar() {
-        dibujar();
-        conTabletDesbloqueada(() -> {
-            dibujar();
-            if (enPantalla != null) {
-                abrirApp(enPantalla);
-            }
-        });
-    }
-
     /** El botón Inicio achica las ventanas a un globito que tapa la barra: se vuelven a abrir todas, la última arriba. */
     private void reponerApps() {
         if (Vigia.faltaConductor || enPantalla == null || bloqueo().isKeyguardLocked()) {
@@ -473,14 +568,32 @@ public class Inicio extends Activity {
                 abrir(atras);
             }
         }
-        abrirApp(enPantalla);
+        cerrarSobrantes(this, () -> abrirApp(enPantalla));
+    }
+
+    /** La cruz: cierra la ventana de adelante y deja a la vista la que estaba atrás. */
+    private void cerrarLaDeAdelante() {
+        if (Configuracion.abierta != null) {
+            Configuracion.abierta.finish();
+            return;
+        }
+        Cerrador.cerrarUna(app -> {
+            if (app == null || ABIERTAS.remove(app)) {
+                enPantalla = null;
+                for (String queda : ABIERTAS) {
+                    enPantalla = queda;
+                }
+                guardarAbiertas();
+                dibujar();
+            }
+        });
     }
 
     private void abrirApp(String paquete) {
         enPantalla = paquete;
         ABIERTAS.remove(paquete);
         ABIERTAS.add(paquete);
-        ventanas(this).edit().putString("abiertas", TextUtils.join(",", ABIERTAS)).apply();
+        guardarAbiertas();
         dibujar();
         Intent app = getPackageManager().getLaunchIntentForPackage(paquete);
         abrir(app != null ? app
@@ -526,11 +639,42 @@ public class Inicio extends Activity {
         return (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
     }
 
+    private void guardarAbiertas() {
+        ventanas(this).edit().putString("abiertas", TextUtils.join(",", ABIERTAS)).apply();
+    }
+
     /** Al estacionar se cierran todas: en el próximo viaje no hay que reponer ninguna. */
     static void olvidarApps(Context contexto) {
         enPantalla = null;
         ABIERTAS.clear();
-        ventanas(contexto).edit().clear().apply();
+        ventanas(contexto).edit().clear().putBoolean(SOBRAN, true).apply();
+    }
+
+    /** Las ventanas del viaje anterior: si quedan, Android vuelve a abrir esas apps al desbloquear. */
+    static void cerrarSobrantes(Context contexto, Runnable despues) {
+        if (!ventanas(contexto).getBoolean(SOBRAN, false) || !Cerrador.puede()) {
+            despues.run();
+            return;
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> Cerrador.cerrarTodas(() -> {
+            ventanas(contexto).edit().remove(SOBRAN).apply();
+            despues.run();
+        }), DESPERTAR_MS);
+    }
+
+    /** Se abrió, se cerró o se movió una: llegan muchos avisos juntos y alcanza con mirar después del último. */
+    static void cambiaronVentanas() {
+        if (abierto != null) {
+            abierto.hilo.removeCallbacks(abierto.mostrarCruz);
+            abierto.hilo.postDelayed(abierto.mostrarCruz, 300);
+        }
+    }
+
+    /** Se prendió el permiso de la cruz, o se desbloqueó la tablet. */
+    static void redibujar() {
+        if (abierto != null) {
+            abierto.dibujar();
+        }
     }
 
     private static SharedPreferences ventanas(Context contexto) {

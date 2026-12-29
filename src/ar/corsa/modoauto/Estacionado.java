@@ -19,12 +19,13 @@ import java.util.TimeZone;
 
 /**
  * Guarda dónde quedó el auto y lo manda al celular como un evento del Calendario de Google, con aviso.
- * Si maneja otra persona, se la invita al evento. Al estacionar de nuevo se borra el anterior (siempre uno
+ * Va al calendario de quien maneja; si su cuenta no está en la tablet, se la invita al evento. Al estacionar de nuevo se borra el anterior (siempre uno
  * creado acá), salvo que tuviera invitados: les llegaría un mail de cancelación.
  */
 final class Estacionado {
     static final String[] PERMISOS = {
             Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR};
+    static final String GOOGLE = "com.google";
     /** Margen para que el evento llegue al celular antes de la hora del aviso. */
     private static final long AVISO_EN_MS = 2 * 60_000;
 
@@ -53,23 +54,31 @@ final class Estacionado {
             return "Guardado. Falta el permiso de Calendario para mandarlo al celu";
         }
         return mandar(contexto, memoria, punto)
-                ? "Guardado. Le llega al celu a " + Conductor.actual(contexto).nombre(contexto)
+                ? "Guardado. Te llega al celu"
                 : "Guardado, pero no hay una cuenta de Google para mandarlo";
     }
 
     private static boolean mandar(Context contexto, SharedPreferences memoria, String punto) {
         ContentResolver datos = contexto.getContentResolver();
-        Conductor quien = Conductor.actual(contexto);
-        String mail = quien.mail(contexto);
+        String mail = Cuenta.elegida(contexto);
         String[] columnas = {CalendarContract.Calendars._ID, CalendarContract.Calendars.ACCOUNT_NAME,
                 CalendarContract.Calendars.ACCOUNT_TYPE};
         long calendario;
         Account cuenta;
         try (Cursor fila = datos.query(CalendarContract.Calendars.CONTENT_URI, columnas,
-                CalendarContract.Calendars.ACCOUNT_TYPE + "='com.google' AND "
-                        + CalendarContract.Calendars.IS_PRIMARY + "=1", null, null)) {
+                CalendarContract.Calendars.ACCOUNT_TYPE + "=? AND " + CalendarContract.Calendars.IS_PRIMARY + "=1",
+                new String[] {GOOGLE}, null)) {
             if (fila == null || !fila.moveToFirst()) {
                 return false;
+            }
+            while (!fila.getString(1).equalsIgnoreCase(mail)) {
+                if (!fila.moveToNext()) {
+                    fila.moveToFirst();
+                    break;
+                }
+            }
+            if (fila.getString(1).equalsIgnoreCase(mail)) {
+                mail = null; // Es su propio calendario: no hace falta invitar a nadie.
             }
             calendario = fila.getLong(0);
             cuenta = new Account(fila.getString(1), fila.getString(2));
@@ -102,7 +111,7 @@ final class Estacionado {
         if (mail == null) {
             ponerAviso(datos, id);
         } else {
-            invitar(datos, id, quien.nombre(contexto), mail);
+            invitar(datos, id, mail);
         }
 
         Bundle ya = new Bundle();
@@ -120,11 +129,10 @@ final class Estacionado {
         datos.insert(CalendarContract.Reminders.CONTENT_URI, recordatorio);
     }
 
-    private static void invitar(ContentResolver datos, long id, String nombre, String mail) {
+    private static void invitar(ContentResolver datos, long id, String mail) {
         ContentValues invitado = new ContentValues();
         invitado.put(CalendarContract.Attendees.EVENT_ID, id);
         invitado.put(CalendarContract.Attendees.ATTENDEE_EMAIL, mail);
-        invitado.put(CalendarContract.Attendees.ATTENDEE_NAME, nombre);
         invitado.put(CalendarContract.Attendees.ATTENDEE_RELATIONSHIP,
                 CalendarContract.Attendees.RELATIONSHIP_ATTENDEE);
         invitado.put(CalendarContract.Attendees.ATTENDEE_TYPE, CalendarContract.Attendees.TYPE_REQUIRED);

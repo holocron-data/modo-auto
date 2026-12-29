@@ -79,10 +79,14 @@ public class Vigia extends Service implements Datos.Oyente {
         public void onReceive(Context contexto, Intent aviso) {
             if (Intent.ACTION_USER_PRESENT.equals(aviso.getAction())) {
                 reloj.removeCallbacks(matar);
+                Inicio.redibujar();
                 if (Pregunta.abierta == null) {
                     pantallaPrendida(enViaje);
                 }
                 taparConLaPregunta();
+                if (!faltaConductor) {
+                    Inicio.cerrarSobrantes(Vigia.this, () -> { });
+                }
                 return;
             }
             // En viaje la pantalla no se apaga sola: si la manteníamos prendida, la apagaron con el botón.
@@ -245,8 +249,17 @@ public class Vigia extends Service implements Datos.Oyente {
         dejarDeMirar();
         pantallaPrendida(false);
         tecla(this, KeyEvent.KEYCODE_MEDIA_PAUSE);
+        // Con la tablet bloqueada no se ven las ventanas: se cierran al desbloquearla.
         Inicio.olvidarApps(this);
         mostrarInicio();
+        if (Pregunta.bloqueada(this)) {
+            apagarTodo();
+        } else {
+            Inicio.cerrarSobrantes(this, this::apagarTodo);
+        }
+    }
+
+    private void apagarTodo() {
         Avisos.apagarWaze();
         // Android solo deja cerrar lo que ya no está a la vista.
         reloj.postDelayed(() -> {
@@ -343,6 +356,9 @@ public class Vigia extends Service implements Datos.Oyente {
         enViaje = true;
         pantallaPrendida(true);
         faltaConductor = true;
+        if (Pregunta.abierta != null) {
+            Pregunta.abierta.finish(); // Era del viaje anterior.
+        }
         acomodar();
         PowerManager energia = (PowerManager) getSystemService(POWER_SERVICE);
         energia.newWakeLock(
@@ -353,11 +369,10 @@ public class Vigia extends Service implements Datos.Oyente {
         taparConLaPregunta();
     }
 
-    /** Con la tablet desbloqueada, las apps abiertas tapan al inicio. */
+    /** Con la tablet bloqueada, el inicio pide la clave y la pregunta sale al desbloquear. */
     private void taparConLaPregunta() {
         if (faltaConductor && !Pregunta.bloqueada(this)) {
-            startActivity(new Intent(this, Quien.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Costado.completa(this));
+            Cuenta.preguntar(this);
         }
     }
 
