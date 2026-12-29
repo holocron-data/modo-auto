@@ -28,6 +28,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
@@ -52,6 +53,8 @@ public class Inicio extends Activity {
 
     private static final String[] APPS = {WAZE, MAPS, SPOTIFY};
     private static final String[] NOMBRES = {"Waze", "Maps", "Spotify"};
+    /** Lo que puede tardar la tablet en achicar las ventanas después de cambiar el color. */
+    private static final long ACHICA_MS = 10_000;
     private static final long UN_MES_MS = 30L * 24 * 60 * 60 * 1000;
 
     private static final int PEDIDO_UBICACION = 2;
@@ -67,7 +70,12 @@ public class Inicio extends Activity {
     private boolean hayInternet;
     private boolean permisosPedidos;
     private boolean oscuro;
-    private final Runnable reponer = this::reponerApps;
+    private long achicaHasta;
+    private final Runnable reponer = () -> {
+        if (hasWindowFocus()) {
+            reponerApps();
+        }
+    };
     /** La app que va al lado de la barra; null si no hay ninguna. */
     static String enPantalla;
     /** Las que quedaron en una ventana, de la más vieja a la última. Se guarda: las ventanas siguen si Modo auto se reinicia. */
@@ -196,9 +204,14 @@ public class Inicio extends Activity {
         boolean cambioElColor = oscuro != Estilo.esOscuro(this);
         dibujar();
         if (cambioElColor) {
-            hilo.removeCallbacks(reponer);
-            hilo.postDelayed(reponer, 800);
+            achicaHasta = SystemClock.elapsedRealtime() + ACHICA_MS;
+            reponerSiQuedoSolo();
         }
+    }
+
+    private void reponerSiQuedoSolo() {
+        hilo.removeCallbacks(reponer);
+        hilo.postDelayed(reponer, 400);
     }
 
     /** Se enchufó la tablet con el inicio ya abierto, o tocaron el botón Inicio: la app sigue al lado de la barra. */
@@ -225,6 +238,10 @@ public class Inicio extends Activity {
         if (conFoco) {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+            // Recién cambiado el color, pasar al frente quiere decir que la tablet achicó las apps.
+            if (SystemClock.elapsedRealtime() < achicaHasta) {
+                reponerSiQuedoSolo();
+            }
         }
     }
 

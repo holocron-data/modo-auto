@@ -4,7 +4,7 @@ Una tablet Samsung vieja como tablero de un Chevrolet Corsa Classic, sin tocar e
 
 | | |
 |---|---|
-| ![¿Quién maneja?](capturas/quien.png) | ![Inicio](capturas/inicio.png) |
+| ![¿Quién maneja?](capturas/quien.png) | ![En claro](capturas/claro.png) |
 | ![En viaje](capturas/viaje.png) | ![Velocidad máxima superada](capturas/velocidad.png) |
 | ![Alerta de sueño](capturas/sueno.png) | ![¿Estás estacionando?](capturas/estacionar.png) |
 
