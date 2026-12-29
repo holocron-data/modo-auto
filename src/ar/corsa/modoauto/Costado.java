@@ -20,7 +20,7 @@ import android.widget.TextView;
  */
 final class Costado extends LinearLayout implements Datos.Oyente {
     static final float ANCHO_DP = 150;
-    /** Dónde empieza la app: la franja de arriba es para la cruz que la cierra. */
+    /** Dónde empieza la app: arriba queda aire para que se vea y se toque su rayita, que es la que la cierra. */
     static final float ARRIBA_DP = 34;
     /** Samsung no deja poner una ventana más arriba: ahí va su rayita. */
     private static final float ARRIBA_MINIMO_DP = 24;

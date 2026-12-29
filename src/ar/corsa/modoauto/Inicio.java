@@ -90,12 +90,9 @@ public class Inicio extends Activity {
     };
     /** En cada viaje se pide sola una vez; después, tocando la pantalla. */
     private boolean clavePedida;
-    private ImageView cruz;
-    private final Runnable mostrarCruz = () -> {
-        if (cruz != null) {
-            cruz.setVisibility(Configuracion.abierta != null || Cerrador.hayVentanas() ? View.VISIBLE : View.INVISIBLE);
-        }
-    };
+    /** La app elegida ya apareció: si después no está, la cerraron. */
+    private boolean aparecio;
+    private final Runnable revisarCerradas = this::revisarCerradas;
     private long achicaHasta;
     private final Runnable reponer = () -> {
         if (hasWindowFocus()) {
@@ -445,7 +442,7 @@ public class Inicio extends Activity {
         LinearLayout resto = estilo.caja(LinearLayout.VERTICAL, Gravity.CENTER);
         int margen = estilo.dp(18);
         resto.setPadding(estilo.dp(8), 0, margen, margen);
-        resto.addView(franja(), new LinearLayout.LayoutParams(-1, estilo.dp(Costado.ARRIBA_DP)));
+        resto.addView(new View(this), new LinearLayout.LayoutParams(-1, estilo.dp(Costado.ARRIBA_DP)));
         LinearLayout avisos = estilo.caja(LinearLayout.HORIZONTAL, Gravity.CENTER_VERTICAL | Gravity.END);
         sumarActualizacion(avisos);
         if (avisos.getChildCount() > 0) {
@@ -457,23 +454,6 @@ public class Inicio extends Activity {
         lugar.setMargins(0, estilo.dp(10), 0, 0);
         resto.addView(aplicaciones(), lugar);
         return resto;
-    }
-
-    /** Lo que queda libre arriba de la app, con la cruz a la derecha. */
-    private View franja() {
-        LinearLayout franja = estilo.caja(LinearLayout.HORIZONTAL, Gravity.END);
-        cruz = null;
-        if (Cerrador.puede()) {
-            cruz = estilo.icono(R.drawable.ic_cerrar, estilo.tinta);
-            cruz.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int aire = estilo.dp(6);
-            cruz.setPadding(aire, aire, aire, aire);
-            cruz.setContentDescription("Cerrar la app");
-            cruz.setOnClickListener(v -> cerrarLaDeAdelante());
-            franja.addView(cruz, new LinearLayout.LayoutParams(estilo.dp(72), -1));
-            mostrarCruz.run();
-        }
-        return franja;
     }
 
     /**
@@ -599,26 +579,34 @@ public class Inicio extends Activity {
         cerrarSobrantes(this, () -> abrirApp(enPantalla));
     }
 
-    /** La cruz: cierra la ventana de adelante y deja a la vista la que estaba atrás. */
-    private void cerrarLaDeAdelante() {
-        if (Configuracion.abierta != null) {
-            Configuracion.abierta.finish();
+    /**
+     * Las apps se cierran tocando la rayita de arriba, y Android no avisa: si la elegida ya no está adelante, se la olvida
+     * para que no quede marcada en la barra ni se vuelva a abrir.
+     */
+    private void revisarCerradas() {
+        if (enPantalla == null || corridas || bloqueo().isKeyguardLocked() || SystemClock.elapsedRealtime() < achicaHasta
+                || Cuenta.abierta != null || Configuracion.abierta != null || Pregunta.abierta != null) {
             return;
         }
-        Cerrador.cerrarUna(app -> {
-            if (app == null || ABIERTAS.remove(app)) {
-                enPantalla = null;
-                for (String queda : ABIERTAS) {
-                    enPantalla = queda;
-                }
-                guardarAbiertas();
-                dibujar();
-            }
-        });
+        String adelante = Cerrador.adelante();
+        if (enPantalla.equals(adelante)) {
+            aparecio = true;
+        } else if (aparecio && ABIERTAS.contains(adelante)) {
+            ABIERTAS.remove(enPantalla);
+            enPantalla = adelante;
+            guardarAbiertas();
+            dibujar();
+        } else if (aparecio && getPackageName().equals(adelante)) {
+            ABIERTAS.clear();
+            enPantalla = null;
+            guardarAbiertas();
+            dibujar();
+        }
     }
 
     private void abrirApp(String paquete) {
         enPantalla = paquete;
+        aparecio = false;
         ABIERTAS.remove(paquete);
         ABIERTAS.add(paquete);
         guardarAbiertas();
@@ -694,11 +682,11 @@ public class Inicio extends Activity {
     static void cambiaronVentanas() {
         if (abierto != null) {
             Activity nuestra = Cuenta.abierta != null ? Cuenta.abierta : Configuracion.abierta;
-            if (nuestra != null && !nuestra.isFinishing() && Cerrador.adelanteHay(ABIERTAS)) {
+            if (nuestra != null && !nuestra.isFinishing() && ABIERTAS.contains(Cerrador.adelante())) {
                 abierto.traerAdelante(nuestra);
             }
-            abierto.hilo.removeCallbacks(abierto.mostrarCruz);
-            abierto.hilo.postDelayed(abierto.mostrarCruz, 300);
+            abierto.hilo.removeCallbacks(abierto.revisarCerradas);
+            abierto.hilo.postDelayed(abierto.revisarCerradas, 1_000);
         }
     }
 
@@ -714,7 +702,7 @@ public class Inicio extends Activity {
         }
     }
 
-    /** Se prendió el permiso de la cruz, o se desbloqueó la tablet. */
+    /** Se prendió el permiso de Accesibilidad, o se desbloqueó la tablet. */
     static void redibujar() {
         if (abierto != null) {
             abierto.dibujar();

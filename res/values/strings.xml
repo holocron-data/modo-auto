@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app">Modo auto</string>
-    <string name="cerrador">Para la cruz que cierra las ventanas de Waze, Maps y Spotify, y para cerrarlas al estacionar. También las corre cuando tapan un cartel de Android. Mira qué ventanas hay abiertas y toca sus botones. No guarda ni manda nada de lo que se ve en pantalla.</string>
+    <string name="cerrador">Para cerrar las ventanas de Waze, Maps y Spotify al estacionar. También las corre cuando tapan un cartel de Android. Mira qué ventanas hay abiertas y toca sus botones. No guarda ni manda nada de lo que se ve en pantalla.</string>
     <style name="Pregunta" parent="@android:style/Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowMinWidthMajor">0dp</item>

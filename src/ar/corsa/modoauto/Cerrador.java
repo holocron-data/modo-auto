@@ -12,7 +12,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -52,22 +51,17 @@ public class Cerrador extends AccessibilityService {
         return false;
     }
 
-    /** Si la ventana de más adelante es de una de esas apps. */
-    static boolean adelanteHay(Collection<String> apps) {
+    /** De qué app es la ventana de más adelante; null si no se sabe. */
+    static String adelante() {
         if (activo != null) {
             for (AccessibilityWindowInfo ventana : activo.getWindows()) {
                 AccessibilityNodeInfo raiz = ventana.getRoot();
                 if (ventana.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && raiz != null) {
-                    return apps.contains(String.valueOf(raiz.getPackageName()));
+                    return String.valueOf(raiz.getPackageName());
                 }
             }
         }
-        return false;
-    }
-
-    /** La que está adelante. Avisa qué app era, o null si no había ninguna para cerrar. */
-    static void cerrarUna(Consumer<String> despues) {
-        activo.elegirEnLaDeAdelante(CERRAR, despues);
+        return null;
     }
 
     /** Si ya las está cerrando, espera a que termine. */

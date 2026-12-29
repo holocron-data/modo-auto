@@ -33,7 +33,7 @@ public class Configuracion extends Activity {
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
         }
         if (!Cerrador.puede()) {
-            sumar(accesos, R.drawable.ic_cerrar, "Activar la cruz", v -> abrir(new Intent(
+            sumar(accesos, R.drawable.ic_candado, "Permitir cerrar apps", v -> abrir(new Intent(
                     Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
         sumar(accesos, R.drawable.ic_volante, "Cambiar de cuenta", v -> {
