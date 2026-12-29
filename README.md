@@ -78,9 +78,13 @@ El Modo auto del que no se usa se apaga: suelta el GPS, la cámara y la memoria.
 
 `cd limites && rm -r crudo && python3 bajar.py` y volver a compilar. Datos © colaboradores de OpenStreetMap, licencia ODbL.
 
-## Mapas sin internet
+## Mapas y música sin internet
 
-En Google Maps: foto de perfil → Mapas sin conexión. Conviene bajar la zona por donde andás; con wifi se renueva solo. Waze no permite bajar mapas.
+Se hace una vez en cada usuario de la tablet, con wifi.
+
+En Google Maps: foto de perfil → Mapas sin conexión. Conviene bajar la zona por donde andás; con wifi se renueva solo. Waze no permite bajar mapas. Maps necesita además el permiso de ubicación.
+
+En Spotify: Tu biblioteca → Tus me gusta → la flecha de descargar. Baja toda la lista y después suma sola cada canción nueva que marques. Hace falta Premium.
 
 ## Probar sin salir
 
