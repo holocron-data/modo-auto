@@ -614,6 +614,13 @@ public class Inicio extends Activity {
         if (Vigia.faltaConductor || enPantalla == null || bloqueo().isKeyguardLocked()) {
             return;
         }
+        for (String app : new String[] {otroMapa(enPantalla), SPOTIFY}) { // Las que no van atrás no se reabren.
+            boolean suena = SPOTIFY.equals(app) && audio().isMusicActive();
+            if (!enPantalla.equals(app) && !suena && ABIERTAS.remove(app)) {
+                soltar(app);
+            }
+        }
+        guardarAbiertas();
         for (String app : ABIERTAS) {
             Intent atras = getPackageManager().getLaunchIntentForPackage(app);
             if (atras != null && !app.equals(enPantalla)) {
@@ -683,12 +690,16 @@ public class Inicio extends Activity {
                 && !ventanas(this).getBoolean(SOBRAN, false);
     }
 
+    private static String otroMapa(String paquete) {
+        return WAZE.equals(paquete) ? MAPS : MAPS.equals(paquete) ? WAZE : null;
+    }
+
     /**
      * Waze y Maps hacen lo mismo y los dos usan el GPS: nunca quedan juntos. Spotify queda atrás solo si está sonando.
      * Null si no hay ninguna que cerrar.
      */
     private String sobra(String paquete) {
-        String otroMapa = WAZE.equals(paquete) ? MAPS : MAPS.equals(paquete) ? WAZE : null;
+        String otroMapa = otroMapa(paquete);
         if (otroMapa != null && (ABIERTAS.contains(otroMapa) || otroMapa.equals(Cerrador.adelante()))) {
             return otroMapa;
         }
