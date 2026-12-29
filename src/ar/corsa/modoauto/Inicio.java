@@ -99,6 +99,8 @@ public class Inicio extends Activity {
     private boolean aparecio;
     private final Runnable revisarCerradas = this::revisarCerradas;
     private long achicaHasta;
+    /** Esta pantalla se creó con el pedido de abrir la app elegida: pasa si Android la había cerrado. */
+    private boolean porAbrir;
     private long acomodaDesde;
     private final Runnable reponer = () -> {
         if (Cerrador.trabajando()) { // Con la tablet cargada, correr las ventanas lleva varios segundos.
@@ -167,6 +169,7 @@ public class Inicio extends Activity {
         setContentView(raiz);
         Collections.addAll(ABIERTAS, TextUtils.split(ventanas(this).getString("abiertas", ""), ","));
         abierto = this;
+        porAbrir = estado == null && getIntent().getBooleanExtra(ABRIR, false);
         Vigia.arrancar(this);
         ponerFondoLiso();
     }
@@ -298,7 +301,8 @@ public class Inicio extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
             // Recién cambiado el color, pasar al frente quiere decir que la tablet achicó las apps.
-            if (SystemClock.elapsedRealtime() < achicaHasta) {
+            if (porAbrir || SystemClock.elapsedRealtime() < achicaHasta) {
+                porAbrir = false;
                 reponerSiQuedoSolo();
             }
         }
