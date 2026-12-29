@@ -101,7 +101,9 @@ public class Inicio extends Activity {
     private long achicaHasta;
     private long acomodaDesde;
     private final Runnable reponer = () -> {
-        if (hasWindowFocus()) {
+        if (Cerrador.trabajando()) { // Con la tablet cargada, correr las ventanas lleva varios segundos.
+            reponerSiQuedoSolo();
+        } else if (hasWindowFocus()) {
             reponerApps();
         }
     };
