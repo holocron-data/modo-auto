@@ -616,9 +616,9 @@ public class Inicio extends Activity {
                 : new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + paquete)));
     }
 
-    /** Un ajuste: se cierra solo al salir, así no queda de globito. */
+    /** Un ajuste: se cierra solo al salir, así no queda de globito, y reemplaza al que estuviera abierto. */
     private void abrirDePaso(Intent destino) {
-        abrir(destino.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY));
+        abrir(destino.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
     private void abrir(Intent destino) {

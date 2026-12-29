@@ -47,6 +47,7 @@ public class Vigia extends Service implements Datos.Oyente {
     private Sueno sueno;
     private boolean esperandoSalir;
     private boolean enViaje;
+    private boolean enUso = true;
     private Flotantes flotantes;
     private CartelVelocidad cartelVelocidad;
     private PowerManager.WakeLock prendida;
@@ -61,6 +62,9 @@ public class Vigia extends Service implements Datos.Oyente {
     private final BroadcastReceiver enchufe = new BroadcastReceiver() {
         @Override
         public void onReceive(Context contexto, Intent aviso) {
+            if (!enUso) {
+                return;
+            }
             if (Intent.ACTION_POWER_CONNECTED.equals(aviso.getAction())) {
                 boolean fueUnCorte = esperandoSalir;
                 esperandoSalir = false;
@@ -76,9 +80,26 @@ public class Vigia extends Service implements Datos.Oyente {
         }
     };
 
+    /** Con dos usuarios en la tablet, Android deja andando los dos Modo auto: el que no se usa no hace nada. */
+    private final BroadcastReceiver usuario = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context contexto, Intent aviso) {
+            enUso = Intent.ACTION_USER_FOREGROUND.equals(aviso.getAction());
+            Log.i("ModoAuto", enUso ? "Volvió a este usuario" : "Pasó a otro usuario");
+            if (!enUso) {
+                dejarElLugar();
+            } else if (enchufada(contexto)) {
+                empezarViaje();
+            }
+        }
+    };
+
     private final BroadcastReceiver bloqueo = new BroadcastReceiver() {
         @Override
         public void onReceive(Context contexto, Intent aviso) {
+            if (!enUso) {
+                return;
+            }
             if (Intent.ACTION_USER_PRESENT.equals(aviso.getAction())) {
                 reloj.removeCallbacks(matar);
                 Inicio.redibujar();
@@ -282,6 +303,24 @@ public class Vigia extends Service implements Datos.Oyente {
         reloj.postDelayed(matar, 10_000); // Por si alguna tardó en soltar el GPS o la música.
     }
 
+    /** Suelta el GPS, la cámara y la memoria. Al volver empieza otro viaje. */
+    private void dejarElLugar() {
+        reloj.removeCallbacksAndMessages(null);
+        esperandoSalir = false;
+        enViaje = false;
+        terminado = true;
+        faltaConductor = true;
+        parada.termino();
+        dejarDeMirar();
+        pantallaPrendida(false);
+        if (Pregunta.abierta != null) {
+            Pregunta.abierta.finish();
+        }
+        Inicio.olvidarApps(this);
+        acomodar();
+        reloj.postDelayed(matar, 3_000);
+    }
+
     private void matarApps() {
         ActivityManager apps = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         for (String app : new String[] {Inicio.WAZE, Inicio.MAPS, Inicio.SPOTIFY}) {
@@ -320,6 +359,9 @@ public class Vigia extends Service implements Datos.Oyente {
         IntentFilter pantalla = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         pantalla.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(bloqueo, pantalla);
+        IntentFilter cambio = new IntentFilter(Intent.ACTION_USER_BACKGROUND);
+        cambio.addAction(Intent.ACTION_USER_FOREGROUND);
+        registerReceiver(usuario, cambio);
         prendida = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "modoauto:viaje");
         prendida.setReferenceCounted(false);
@@ -349,6 +391,7 @@ public class Vigia extends Service implements Datos.Oyente {
         reloj.removeCallbacks(alSalir);
         unregisterReceiver(enchufe);
         unregisterReceiver(bloqueo);
+        unregisterReceiver(usuario);
         Datos.UNICO.dejar(this);
         andando = null;
         pantallaPrendida(false);

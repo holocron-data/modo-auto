@@ -15,7 +15,7 @@ Está hecha para una Galaxy Tab A 8" 2019 (SM-T290, Android 11, 2 GB, solo wifi)
 
 ## Qué hace
 
-- **Enchufás la tablet:** se prende, pide la clave si está bloqueada y pregunta **¿Quién maneja?** con el selector de cuentas de Google: muestra las de la tablet, con la última ya marcada, y deja agregar otra. Al aceptar empieza a contar el viaje y se abre Waze; al cancelar, sigue con la última. Se puede cambiar durante el viaje en los ajustes de la barra → **Cambiar de cuenta**. La cuenta define a qué calendario va el lugar del auto: **no cambia la sesión de Waze, Maps ni Spotify**, porque Android no deja que una app lo haga. Mientras el selector está abierto, ninguna app lo tapa: si Waze termina de cargar y se pone adelante, Modo auto lo trae de vuelta (con el permiso de Accesibilidad).
+- **Enchufás la tablet:** se prende, pide la clave si está bloqueada y pregunta **¿Quién maneja?** con el selector de cuentas de Google: muestra las de la tablet, con la última ya marcada, y deja agregar otra. Al aceptar empieza a contar el viaje y se abre Waze; al cancelar, sigue con la última. Se puede cambiar durante el viaje en los ajustes de la barra → **Cambiar de cuenta**. **Eliminar cuenta** abre las cuentas de la tablet, porque Android no deja que una app las borre: se quita de la tablet, no de Google. La cuenta define a qué calendario va el lugar del auto: **no cambia la sesión de Waze, Maps ni Spotify**, porque Android no deja que una app lo haga. Mientras el selector está abierto, ninguna app lo tapa: si Waze termina de cargar y se pone adelante, Modo auto lo trae de vuelta (con el permiso de Accesibilidad).
 - **La barra de la izquierda queda siempre a la vista:** hora, clima, localidad, tiempo de viaje y velocímetro; abajo, los botones de Waze, Maps y Spotify y el de **estacionar o terminar el viaje**. La app elegida ocupa el resto de la pantalla y su botón queda marcado. Las otras siguen andando atrás.
 - **Cerrar una app:** se toca la rayita del centro, arriba de la ventana, y después la cruz del menú que aparece. Queda a la vista la que estaba atrás. Es el menú de Samsung: Modo auto solo se entera y desmarca el botón (con el permiso de Accesibilidad).
 - **Carteles de Android:** si aparece uno detrás de las apps, Modo auto las achica para que se pueda contestar y después las vuelve a abrir.
@@ -60,6 +60,10 @@ Requiere Android 9 o más nuevo, de 64 bits. No hay que cargar nombres ni mails:
 7. Ajustes → Batería: sacá a Modo auto de las apps que Samsung pone en suspensión.
 8. Tocá el botón Inicio y elegí **Modo auto → Siempre**. Para volver atrás: Ajustes → Aplicaciones → Elegir aplicaciones predeterminadas.
 9. Ajustes → Pantalla → Tiempo de espera: 30 segundos.
+
+## Dos personas, cada una con sus apps
+
+Para que cada una tenga su propio Waze, Maps y Spotify hacen falta dos usuarios de Android (si la tablet los permite): se crean en Ajustes → Cuentas → Usuarios. Modo auto se instala y se configura en los dos. En la barra, ajustes → **Cambiar de usuario** abre la lista. Con la tablet bloqueada: deslizar desde arriba y tocar la carita. El Modo auto del que no se usa se apaga: suelta el GPS, la cámara y la memoria.
 
 ## Actualizar los límites de velocidad
 
